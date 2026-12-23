@@ -1,0 +1,162 @@
+{
+  "schema_version": "1.0.0",
+  "base_archetypes": [
+    {
+      "enemy_id": "SLIP_STALKER",
+      "street_name": "Slip",
+      "archetype": "SIGHT_SENSITIVE",
+      "linked_throne": "THE_RETICLE",
+      "max_hp": 32,
+      "stagger_threshold": 14,
+      "watched_behavior": {
+        "solid_form": true,
+        "actions": [
+          "TELEGRAPHED_LUNGE",
+          "GUARD_STANCE"
+        ],
+        "predictable": true
+      },
+      "unwatched_behavior": {
+        "triggers_when_gaze_locks_eq": 0,
+        "disruptions": [
+          "SILENT_FLANK_REPOSITION",
+          "SNUFF_LANTERN",
+          "PREP_UNBLOCKABLE_AMBUSH"
+        ],
+        "exploration_ability": "FORGE_OR_ERASE_CHALK_MARKS"
+      }
+    },
+    {
+      "enemy_id": "BELL_EAR_LISTENER",
+      "street_name": "Bell-Ear",
+      "archetype": "SOUND_SENSITIVE",
+      "linked_throne": "THE_DIAPASON",
+      "max_hp": 40,
+      "stagger_threshold": 18,
+      "is_blind": true,
+      "ignores_gaze_locks": true,
+      "audio_adaptation": {
+        "clock_on_exposure": 1,
+        "burn_on_exposure": 2,
+        "interrupt_priority": "BEFORE_COMMANDED_ALLY_ACTION",
+        "persists_on_floor_if_survives": true
+      },
+      "actions": [
+        "BLIND_SWEEP",
+        "COUNTER_INTERRUPT_SLAM",
+        "RESONANCE_SCREECH"
+      ]
+    },
+    {
+      "enemy_id": "STUB_WALKER_MIMIC",
+      "street_name": "Stub-Walker",
+      "archetype": "TRUST_PREDATOR",
+      "linked_throne": "THE_COUNTERFOIL",
+      "max_hp": 36,
+      "stagger_threshold": 15,
+      "voice_harvesting": {
+        "samples_needed_for_fake_shout": 2,
+        "gained_from": [
+          "COMBAT_SHOUT",
+          "LOUD_CAMP_DEBRIEF",
+          "LEAKED_NPC_DIALOGUE",
+          "BROKEN_NOISE_MUTTER"
+        ]
+      },
+      "tells": [
+        "HALF_BEAT_MIRROR_DELAY",
+        "WRONG_CHALK_HANDEDNESS",
+        "FAILS_COIN_MEMORY_PASSPHRASE"
+      ],
+      "actions": [
+        "ISSUE_FAKE_SHOUT",
+        "SPEAKING_TUBE_WHISPER",
+        "IDENTITY_GRAPPLE"
+      ]
+    }
+  ],
+  "rival_avatars": [
+    {
+      "enemy_id": "THE_PARHELION",
+      "liturgy_title": "The Parhelion",
+      "mortal_true_name": "Pelagia Quoin",
+      "street_name": "Dry-Lid",
+      "former_role": "Chief Lens-Grinder",
+      "district_id": "ZONE_4_GLASS_BELFRY",
+      "linked_throne": "THE_RETICLE",
+      "ritual_anchor_id": "THE_UNBLINKING_SHUTTER",
+      "max_hp": 140,
+      "mortal_name_disruption": {
+        "d20_dc": 14,
+        "effect": "Drops Sweeping Witness Beam for 2 turns and exposes ribcage furnace."
+      },
+      "mechanics": {
+        "direct_gaze_penalty": "Rapidly spikes TUNNEL_VISION and blinds watcher unless Gaze is bounced via TILE_MIRROR.",
+        "witness_beam_rule": "Forces Hand Signs inside beam tiles to BROAD.",
+        "altar_pillar_overwrite": "Requires clean execution of HOLD, BREAK, SHIFT, and TOOL Codebook slots."
+      }
+    },
+    {
+      "enemy_id": "THE_CAST_TONGUE",
+      "liturgy_title": "The Cast-Tongue",
+      "mortal_true_name": "Nikodem Gudgeon",
+      "street_name": "Copper-Gullet",
+      "former_role": "Bell-Founder & Choir-Warden",
+      "district_id": "ZONE_1_CHIMING_CANALS",
+      "linked_throne": "THE_DIAPASON",
+      "ritual_anchor_id": "THE_LEAD_CLAPPER",
+      "max_hp": 115,
+      "is_blind": true,
+      "mortal_name_disruption": {
+        "d20_dc": 13,
+        "effect": "Cancels next Toll Cycle turn and resets 1 Burned Shout slot."
+      },
+      "mechanics": {
+        "toll_cycle_interval_turns": 3,
+        "stolen_liturgy": "Minor constructs replay party's previously Burned Shouts from Zone 1 as preemptive counters."
+      },
+      "special_drop_for_companion": {
+        "companion_id": "FERDY",
+        "item_id": "STAMPED_BRASS_AUDIT_FORK"
+      }
+    },
+    {
+      "enemy_id": "THE_RED_INDENTURE",
+      "liturgy_title": "The Red Indenture",
+      "mortal_true_name": "Ottilie Raddle",
+      "street_name": "Wax-Teeth",
+      "former_role": "Bailiff of Probate",
+      "district_id": "ZONE_2_TALLY_VAULTS",
+      "linked_throne": "THE_COUNTERFOIL",
+      "ritual_anchor_id": "THE_WAX_CHARTER",
+      "max_hp": 110,
+      "mortal_name_disruption": {
+        "d20_dc": 13,
+        "effect": "Shatters her rolling voice-boxes, clearing all active Mimic voice samples for the fight."
+      },
+      "mechanics": {
+        "voice_audit": "Starts combat with bonus voice samples for every name leaked to NPCs or shouted in noisy camps.",
+        "subpoena_passphrase": "Forces a d20 OpSec check or tears 1 slip directly off the party's Passphrase Strip."
+      }
+    },
+    {
+      "enemy_id": "THE_OVERGRAFT",
+      "liturgy_title": "The Overgraft",
+      "mortal_true_name": "Pankraz Caul",
+      "street_name": "Four-Elbows",
+      "former_role": "Lazaretto Embalmer & Night-Orderly",
+      "district_id": "ZONE_3_SUNKEN_CISTERNS",
+      "linked_throne": "THE_SELVAGE",
+      "ritual_anchor_id": "THE_WET_SUTURE",
+      "max_hp": 125,
+      "mortal_name_disruption": {
+        "d20_dc": 14,
+        "effect": "Locks current forearm sensory graft for 2 turns, preventing phase swap."
+      },
+      "mechanics": {
+        "arena_lighting": "PITCH_BLACKOUT",
+        "grafted_sense_swap": "Alternates between EYES_UNBUTTONED (Stalker rules) and EARS_UNCOVERED (Listener rules) between rounds."
+      }
+    }
+  ]
+}

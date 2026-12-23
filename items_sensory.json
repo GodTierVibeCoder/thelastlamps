@@ -1,0 +1,128 @@
+{
+  "schema_version": "1.0.0",
+  "items": [
+    {
+      "item_id": "WAXED_CHALK",
+      "display_name": "Waxed Chalk Bundle",
+      "category": "BREADCRUMB",
+      "uses": 5,
+      "effect": "Places directional trail markers on stone; resists TILE_DAMP_WALL decay twice as long as raw chalk. Can still be forged by Slips/Mimics."
+    },
+    {
+      "item_id": "KNOTTED_TWINE",
+      "display_name": "Knotted Twine Spool",
+      "category": "BREADCRUMB",
+      "uses": 4,
+      "effect": "Immune to moisture decay in Sunken Cisterns; Mimic knot forgeries grant +2 on d20 spot checks."
+    },
+    {
+      "item_id": "IRON_FORGERY_PINS",
+      "display_name": "Iron Forgery Pins",
+      "category": "BREADCRUMB",
+      "uses": 3,
+      "effect": "Driven quietly into mortar; Slips and Mimics cannot erase or forge these markers."
+    },
+    {
+      "item_id": "BRASS_PLUMB_MIRROR",
+      "display_name": "Brass Plumb-Mirror",
+      "category": "SIGHT_TOOL",
+      "uses": "REUSABLE",
+      "effect": "Bounces 1 Gaze lock around a 90-degree corner or reveals Mimic reflection lag (+2 d20 spot)."
+    },
+    {
+      "item_id": "SILVERED_CORNER_PRISM",
+      "display_name": "Silvered Corner-Prism",
+      "category": "SIGHT_TOOL",
+      "uses": 3,
+      "effect": "Splits a single unit's Gaze across 2 flanks for 1 combat round at -1 accuracy."
+    },
+    {
+      "item_id": "PHOSPHOR_FLARE",
+      "display_name": "Phosphor Flare",
+      "category": "SIGHT_TOOL",
+      "uses": 1,
+      "effect": "Pins all Slips in a room for 1 round without costing Gaze; adds +2 Room Exposure."
+    },
+    {
+      "item_id": "TALLOW_EARPLUGS",
+      "display_name": "Tallow Earplugs",
+      "category": "SOUND_TOOL",
+      "uses": 2,
+      "effect": "Prevents LIGHT_DOZE vibration penalty in the Glass Belfry Shutter-Room; blocks Toll Cycle Nerve spike."
+    },
+    {
+      "item_id": "LEAD_DAMPENER_BELL",
+      "display_name": "Lead Dampener Bell",
+      "category": "SOUND_TOOL",
+      "uses": 2,
+      "effect": "Muffles 1 combat Shout so Bell-Ears cannot clock or adapt to it."
+    },
+    {
+      "item_id": "OIL_SOAKED_RAG",
+      "display_name": "Oil-Soaked Rag",
+      "category": "EXPLORATION_TOOL",
+      "uses": 2,
+      "effect": "Grants +2 d20 modifier when forcing rusted doors or vault wheels quietly."
+    },
+    {
+      "item_id": "CHIPPED_BONE_DIE",
+      "display_name": "Chipped Bone Die",
+      "category": "LUCK_CONTRABAND",
+      "uses": 1,
+      "effect": "Adds a flat +2 modifier to any d20 Risk Check before rolling."
+    },
+    {
+      "item_id": "LOADED_BRASS_DIE",
+      "display_name": "Loaded Brass Die",
+      "category": "LUCK_CONTRABAND",
+      "uses": 1,
+      "effect": "Automatically converts 1 rolled Natural 1 into a Costly Success."
+    },
+    {
+      "item_id": "BOTTLED_BLIND_SPOT",
+      "display_name": "Bottled Blind-Spot",
+      "category": "ENDGAME_CONTRABAND",
+      "uses": 1,
+      "effect": "Creates a 1-turn shadow pocket shielding the party inside Pelagia's Witness Beams."
+    },
+    {
+      "item_id": "COUNTERFEIT_PROBATE_WAX",
+      "display_name": "Counterfeit Probate Wax",
+      "category": "ENDGAME_CONTRABAND",
+      "uses": 1,
+      "effect": "Negates Ottilie Raddle's Passphrase Subpoena or restores 1 torn Passphrase Slip."
+    },
+    {
+      "item_id": "TUNING_MALLET",
+      "display_name": "Weighted Tuning Mallet",
+      "category": "LEAD_SIGNATURE",
+      "owner_id": "MILOS",
+      "uses": "REUSABLE",
+      "effect": "Disrupts Bell-Ear wind-ups and grants +3 Push Your Luck bonus on forcing iron grates (+1 Room Exposure)."
+    },
+    {
+      "item_id": "LEAD_LINED_DREDGE_HOOK",
+      "display_name": "Lead-Lined Dredge Hook",
+      "category": "LEAD_SIGNATURE",
+      "owner_id": "JORAM",
+      "uses": "REUSABLE",
+      "effect": "Pulls dropped lanterns or enemies across 1 tile; shields Joram's void-seam during BLIND_TOUCH."
+    },
+    {
+      "item_id": "SUTURE_KIT",
+      "display_name": "Lazaretto Suture Kit",
+      "category": "LEAD_SIGNATURE",
+      "owner_id": "BETTINA",
+      "uses": "REUSABLE",
+      "effect": "+2 on field triage d20 checks; stabilizes bleeding wounds during Cold Camps."
+    },
+    {
+      "item_id": "REDACTED_DOSSIER_OTTILIE",
+      "display_name": "Redacted Probate Dossier",
+      "category": "INTEL_ITEM",
+      "owner_id": "CLARA",
+      "uses": 1,
+      "effect": "Unlocks Ottilie Raddle's Mortal True Name for boss fight disruption."
+    }
+  ]
+}

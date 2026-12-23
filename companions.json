@@ -1,0 +1,388 @@
+{
+  "schema_version": "1.0.0",
+  "playable_leads": [
+    {
+      "unit_id": "TESSA",
+      "display_name": "Tessa Vernier",
+      "role": "Municipal Triangulator / Freelance Sightline Scout",
+      "aligned_throne": "THE_RETICLE",
+      "target_avatar_id": "THE_PARHELION",
+      "zone0_spawn_entity": "SPAWN_NORTH_GATE",
+      "tutorial_partner_id": "MILOS",
+      "starting_dialect_deck_id": "BENCH_MARK_CANT",
+      "starting_items": [
+        "BRASS_PLUMB_MIRROR",
+        "WAXED_CHALK"
+      ],
+      "starting_passphrase_slips": 3,
+      "base_gaze_locks": 1,
+      "starting_nerve": 15,
+      "starting_doubt_toward_protagonist": 10,
+      "primary_nerve_state": "TUNNEL_VISION",
+      "nerve_state_triggers": [
+        "ACUTE_THREAT",
+        "LOW_REST",
+        "HUNTING_TARGET_AVATAR"
+      ],
+      "silent_ai_profile": {
+        "codename": "OVERWATCH",
+        "priority": "HOLD_GAZE_ON_SLIP",
+        "secondary": "SUPPRESS_FLANK",
+        "notes": "Refuses to drop Gaze on an active Slip; prioritizes pinning flanks over chasing wounded targets."
+      },
+      "d20_modifiers": {
+        "doorway_scouting": 2,
+        "spot_forged_chalk": 2,
+        "focus_check_while_tunnel_vision": 4
+      },
+      "special_traits": [
+        {
+          "trait_id": "SURVEYOR_OPTICS",
+          "description": "Can bounce Gaze around one 90-degree corner using Brass Plumb-Mirror."
+        }
+      ],
+      "background_actor_behavior": {
+        "unrecruited_target_zone": "ZONE_4_GLASS_BELFRY_PERIMETER",
+        "leaves_accurate_chalk": true,
+        "rivalry_trigger": "CONTEST_UNBLINKING_SHUTTER"
+      }
+    },
+    {
+      "unit_id": "MILOS",
+      "display_name": "Milos Ferrule",
+      "role": "Disgraced Bell-Tuner / Canal Acoustic-Mender",
+      "aligned_throne": "THE_DIAPASON",
+      "target_avatar_id": "THE_CAST_TONGUE",
+      "zone0_spawn_entity": "SPAWN_EAST_WEIR",
+      "tutorial_partner_id": "CLARA",
+      "starting_dialect_deck_id": "FOUNDRY_TAPS",
+      "starting_items": [
+        "TUNING_MALLET",
+        "TALLOW_EARPLUGS"
+      ],
+      "starting_passphrase_slips": 3,
+      "base_gaze_locks": 1,
+      "starting_nerve": 20,
+      "starting_doubt_toward_protagonist": 15,
+      "primary_nerve_state": "JUMPY_EYES",
+      "nerve_state_triggers": [
+        "AMBIENT_NOISE",
+        "TOLL_CYCLE",
+        "AMBUSH_START"
+      ],
+      "silent_ai_profile": {
+        "codename": "COUNTER_BEAT",
+        "priority": "INTERRUPT_AUDIO_WINDUP",
+        "secondary": "SHOVE_ALLY_FROM_LANE",
+        "notes": "Holds turn to disrupt telegraphed Bell-Ear counters and Toll Cycle hazards."
+      },
+      "d20_modifiers": {
+        "ambush_detection": 3,
+        "steady_hand_while_jumpy_eyes": -3
+      },
+      "special_traits": [
+        {
+          "trait_id": "ACOUSTIC_EAR",
+          "description": "Passively detects hidden Bell-Ears behind closed doors without rolling."
+        },
+        {
+          "trait_id": "CLIPPED_CADENCE",
+          "description": "Foundry Taps shouts require +1 extra Listener exposure before burning to BURNED_EAR."
+        }
+      ],
+      "background_actor_behavior": {
+        "unrecruited_target_zone": "ZONE_1_CHIMING_CANALS",
+        "rivalry_trigger": "CLAIM_LEAD_CLAPPER"
+      }
+    },
+    {
+      "unit_id": "CLARA",
+      "display_name": "Clara Wicket",
+      "role": "Redacted Probate Censor / Counterfeit Clerk",
+      "aligned_throne": "THE_COUNTERFOIL",
+      "target_avatar_id": "THE_RED_INDENTURE",
+      "zone0_spawn_entity": "SPAWN_CUSTOM_CHUTE",
+      "tutorial_partner_id": "JORAM",
+      "starting_dialect_deck_id": "CHANCERY_SIGN",
+      "starting_items": [
+        "REDACTED_DOSSIER_OTTILIE",
+        "WAXED_CHALK"
+      ],
+      "starting_passphrase_slips": 4,
+      "base_gaze_locks": 1,
+      "starting_nerve": 15,
+      "starting_doubt_toward_protagonist": 35,
+      "primary_nerve_state": "MANDATORY_VERIFICATION",
+      "secondary_doubt_state": "BLUFF_REFUSAL",
+      "nerve_state_triggers": [
+        "MIMIC_EXPOSURE",
+        "USED_AS_BAIT",
+        "BROKEN_BINDING_PROMISE"
+      ],
+      "silent_ai_profile": {
+        "codename": "AUDIT_AND_SCREEN",
+        "priority": "SCREEN_PROTAGONIST_LOS",
+        "secondary": "BAIT_MIMIC_REVEAL",
+        "notes": "Steps in front of Protagonist to block enemy sightlines during Hand Signals."
+      },
+      "d20_modifiers": {
+        "opsec_lie": 3,
+        "npc_intel_barter": 3,
+        "factor_haggle": 2
+      },
+      "special_traits": [
+        {
+          "trait_id": "SUSPICIOUS_AUDIT",
+          "description": "Automatically rejects Stub-Walker fake shouts without breaking Gaze."
+        },
+        {
+          "trait_id": "KNOWN_TRUE_NAME_START",
+          "description": "Starts run knowing Ottilie Raddle's Mortal True Name."
+        }
+      ],
+      "background_actor_behavior": {
+        "unrecruited_target_zone": "ZONE_2_TALLY_VAULTS",
+        "rivalry_trigger": "HOARD_MORTAL_NAMES_EARLY_ABORT"
+      }
+    },
+    {
+      "unit_id": "BETTINA",
+      "display_name": "Bettina Welt",
+      "role": "Lazaretto Suture-Runner / Quarantine Courier",
+      "aligned_throne": "THE_SELVAGE",
+      "target_avatar_id": "THE_OVERGRAFT",
+      "zone0_spawn_entity": "SPAWN_LAZARETTO_DRAIN",
+      "tutorial_partner_id": "TESSA",
+      "starting_dialect_deck_id": "WARD_TRIAGE_CANT",
+      "starting_items": [
+        "SUTURE_KIT",
+        "KNOTTED_TWINE"
+      ],
+      "starting_passphrase_slips": 3,
+      "base_gaze_locks": 1,
+      "starting_nerve": 10,
+      "starting_doubt_toward_protagonist": 10,
+      "primary_nerve_state": "BROKEN_NOISE",
+      "nerve_state_triggers": [
+        "EXCLUDED_FROM_DEBRIEF",
+        "LOW_HP_PROTAGONIST",
+        "BROKEN_BINDING_PROMISE"
+      ],
+      "silent_ai_profile": {
+        "codename": "DEVOTED_VANGUARD",
+        "priority": "INTERCEPT_PROTAGONIST_THREAT",
+        "secondary": "DRAG_WOUNDED_ALLY",
+        "notes": "Steps into attack lanes to body-block Slips targeting her anchor; resists retreating away from Protagonist."
+      },
+      "d20_modifiers": {
+        "blind_touch_scavenge": 2,
+        "field_triage": 2
+      },
+      "special_traits": [
+        {
+          "trait_id": "CLINICAL_CALM",
+          "description": "50% reduced Nerve gain from visual horror and pitch blackout."
+        },
+        {
+          "trait_id": "DIAGNOSTIC_MUTTERING",
+          "description": "While in BROKEN_NOISE, passively exposes enemy stagger thresholds and Mimic tells."
+        }
+      ],
+      "background_actor_behavior": {
+        "unrecruited_target_zone": "ZONE_3_SUNKEN_CISTERNS",
+        "rivalry_trigger": "BROKEN_PROMISE_STALKS_CAMP"
+      }
+    },
+    {
+      "unit_id": "JORAM",
+      "display_name": "Joram Dredge",
+      "role": "Canal Dredger / Rejected Test-Vessel",
+      "aligned_throne": "THE_TARE",
+      "target_avatar_id": "ANY",
+      "zone0_spawn_entity": "SPAWN_ASH_SUMP",
+      "tutorial_partner_id": "BETTINA",
+      "starting_dialect_deck_id": "DREDGERS_ARGOT",
+      "starting_items": [
+        "LEAD_LINED_DREDGE_HOOK"
+      ],
+      "starting_passphrase_slips": 2,
+      "base_gaze_locks": 1,
+      "starting_anchor_weight": 1,
+      "starting_nerve": 20,
+      "starting_doubt_toward_protagonist": 40,
+      "ally_initial_doubt_penalty_when_protagonist": 20,
+      "primary_nerve_state": "STATIC_DROPOUT",
+      "nerve_state_triggers": [
+        "VOID_SEAM_OVEREXERTION",
+        "WITNESS_BEAM_EXPOSURE"
+      ],
+      "silent_ai_profile": {
+        "codename": "OPPORTUNIST",
+        "priority": "FLANK_DISTRACTED_ENEMY",
+        "secondary": "SCAVENGE_OR_SELF_PRESERVE",
+        "notes": "Prioritizes self-preservation and grabbing exposed anchors unless Doubt is tightly managed."
+      },
+      "d20_modifiers": {
+        "all_risk_checks": 2,
+        "push_your_luck": 2
+      },
+      "special_traits": [
+        {
+          "trait_id": "WALKING_BLIND_SPOT",
+          "description": "Immune to TUNNEL_VISION; +2 to high-stakes d20 checks; counts as 1 natural Ritual Anchor."
+        },
+        {
+          "trait_id": "VOID_SEAM_STATIC",
+          "description": "Half-beat mirror reflection delay raises ally Doubt; Witness Beams deal 2x pressure; overexertion adds temporary PENCIL_FOG to shouts."
+        },
+        {
+          "trait_id": "FIFTH_THRONE_INVERSION",
+          "description": "Unlocks The Tare endgame hijack (requires 0 Passphrases, 0 Mimic samples, and allies facing away)."
+        }
+      ],
+      "background_actor_behavior": {
+        "unrecruited_target_zone": "DYNAMIC_UNATTENDED_WARD",
+        "rivalry_trigger": "CRASH_GLASS_BELFRY_FINALE"
+      }
+    }
+  ],
+  "side_companions": [
+    {
+      "unit_id": "FERDY",
+      "display_name": "Ferdy Plinth",
+      "role": "The Petty Pensioner",
+      "location_zone": "ZONE_1_CHIMING_CANALS",
+      "personal_goal": "Recover his stamped brass audit-fork from The Cast-Tongue's belt to file a pension grievance.",
+      "base_gaze_locks": 1,
+      "rule_break": {
+        "id": "WHISTLE_CODE",
+        "description": "Canal-bird whistle commands resist Bell-Ear adaptation for 3 uses instead of 1; can decoy a Listener off a lane."
+      },
+      "liability": {
+        "id": "PENSION_RANTS",
+        "description": "+1 passive Camp Noise during spoken Debriefs unless silenced (which raises Doubt)."
+      },
+      "silent_ai_profile": {
+        "codename": "DECOY_WHISTLER",
+        "priority": "PULL_LISTENER_AGGRO",
+        "secondary": "HOLD_LANE"
+      }
+    },
+    {
+      "unit_id": "VEDA",
+      "display_name": "Veda Kip",
+      "role": "The Apocalypse Real-Estate Shark",
+      "location_zone": "ZONE_2_TALLY_VAULTS",
+      "personal_goal": "Press Pelagia Quoin's wax thumbprint onto a forged quitclaim deed for Glass Belfry salvage rights.",
+      "base_gaze_locks": 1,
+      "rule_break": {
+        "id": "COOK_THE_DOCKET",
+        "description": "Once per room/encounter, reroll a failed d20 check or convert a Natural 1 into a Costly Success."
+      },
+      "liability": {
+        "id": "FAVOR_TALLY",
+        "description": "Each reroll adds 1 Favor Tally; unpaid tallies at Blackout Camp cause her to sell camp coordinates or steal chalk."
+      },
+      "d20_modifiers": {
+        "factor_haggle": 2,
+        "opsec_lie": 2
+      },
+      "silent_ai_profile": {
+        "codename": "RISK_BROKER",
+        "priority": "PROTECT_OWN_HP",
+        "secondary": "TRIGGER_TOOL_USE"
+      }
+    },
+    {
+      "unit_id": "HECTOR",
+      "display_name": "Hector (Stub #409)",
+      "role": "The Polite Mimic",
+      "location_zone": "ZONE_0_TO_ZONE_2_BORDER",
+      "personal_goal": "Collect 4 mundane human anchors (felt hat, soup recipe, holed coin, uncontested surname) to leave Tampion and sort mail.",
+      "base_gaze_locks": 1,
+      "rule_break": {
+        "id": "FRIENDLY_VOICE_FORGERY",
+        "description": "Mimics Protagonist's voice from another tile to issue a clean Shout without feeding Mimics real voice samples, or throws decoy shouts."
+      },
+      "liability": {
+        "id": "UNCANNY_CAMP_PRESENCE",
+        "description": "Generates passive Doubt for human companions at camp; forbidden from SOLO_WATCH; mirrors nearest enemy for 1 round if Nerve breaks."
+      },
+      "silent_ai_profile": {
+        "codename": "POLITE_DECOY",
+        "priority": "MIMIC_DECOY_LISTENER",
+        "secondary": "HOLD_GAZE"
+      }
+    },
+    {
+      "unit_id": "GRIST",
+      "display_name": "Grist",
+      "role": "The Deaf Canal-Mastiff",
+      "location_zone": "ZONE_0_DRY_SLUICES",
+      "personal_goal": "Follows whoever shares dried rations and keeps him out of deep water; leaves if abandoned or if stray canal-rats are killed.",
+      "base_gaze_locks": 2,
+      "is_deaf": true,
+      "immune_to_doubt": true,
+      "rule_break": {
+        "id": "DEAF_DUAL_GAZE",
+        "description": "100% immune to Listener adaptation, Toll Cycles, and Mimic voice tricks; pins 2 adjacent Slips simultaneously; auto-sniffs Forged Chalk."
+      },
+      "liability": {
+        "id": "SHOUT_DEAF",
+        "description": "Cannot hear Shouts or Passphrases; accepts visible Hand Signs or runs territorial Silent AI only."
+      },
+      "silent_ai_profile": {
+        "codename": "GUARD_HOUND",
+        "priority": "PIN_MULTIPLE_SLIPS",
+        "secondary": "GUARD_WOUNDED_PROTAGONIST"
+      }
+    },
+    {
+      "unit_id": "KES",
+      "display_name": "Kes Brimm",
+      "role": "The Blinded Prism-Grinder",
+      "location_zone": "ZONE_0_WATCH_GATE_PERIMETER",
+      "personal_goal": "Gather raw prism shards and reach his Glass Belfry workbench to grind a blackened-glass baffle.",
+      "base_gaze_locks": 0,
+      "is_blind": true,
+      "rule_break": {
+        "id": "SMOKED_GLASS_BUCKLER",
+        "description": "Immune to TUNNEL_VISION, mirrors, and Witness Beams; projects a mobile 2-tile pitch shadow cone allowing TIGHT Hand Signs inside Witness Beams."
+      },
+      "liability": {
+        "id": "ZERO_GAZE_AND_CANE_NOISE",
+        "description": "0 Gaze locks (cannot pin Slips); relies on acoustic tapping in pitch-black wards, passively raising ambient noise."
+      },
+      "silent_ai_profile": {
+        "codename": "SHADOW_BEARER",
+        "priority": "SHIELD_PROTAGONIST_FROM_BEAM",
+        "secondary": "PROBE_TRAPS"
+      }
+    },
+    {
+      "unit_id": "OMA",
+      "display_name": "Oma Gresk",
+      "role": "The Stubborn Lazaretto Cook",
+      "location_zone": "ZONE_3_SUNKEN_CISTERNS",
+      "personal_goal": "Gather rock salt, turnip brine, and dry bay-leaf to cook supper for the lazaretto orderlies (or be convinced via d20 Lie they moved to the Belfry).",
+      "base_gaze_locks": 1,
+      "rule_break": {
+        "id": "FLAMELESS_LIME_STEW",
+        "description": "Grants full SHUTTERED_LIGHT Nerve recovery during a pitch-black COLD_CAMP with zero light/smoke leak; +2 to field triage and BLIND_TOUCH."
+      },
+      "liability": {
+        "id": "SAVORY_SCENT",
+        "description": "Salt-pork and vinegar aroma raises passive Scent Exposure in cramped halls, drawing Slips faster."
+      },
+      "d20_modifiers": {
+        "field_triage": 2,
+        "blind_touch_scavenge": 2
+      },
+      "silent_ai_profile": {
+        "codename": "STEADY_MATRON",
+        "priority": "STABILIZE_WOUNDED_ALLY",
+        "secondary": "HOLD_GAZE"
+      }
+    }
+  ]
+}

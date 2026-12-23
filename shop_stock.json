@@ -1,0 +1,194 @@
+{
+  "schema_version": "1.0.0",
+  "vendor_id": "THE_FACTOR",
+  "display_name": "The Factor",
+  "street_names": [
+    "The Man with the Case",
+    "Old Oilskin"
+  ],
+  "alcove_rules": {
+    "pauses_patrols_while_browsing": true,
+    "allows_camp_or_codebook_rotation": false,
+    "slips_and_listeners_ignore_alcove": true
+  },
+  "haggle_rules": {
+    "max_attempts_per_visit": 1,
+    "base_dc": 14,
+    "clean_success_discount_salvage": 1,
+    "costly_success_effect": "Discount granted, but The Factor extracts 1 camp coordinate rumor as interest.",
+    "hard_fail_effect": "Item latch snaps shut until next story tier.",
+    "companion_bonuses": {
+      "CLARA": 2,
+      "VEDA": 2
+    },
+    "low_nerve_penalty": -2
+  },
+  "intel_trade_discounts": [
+    {
+      "intel_type": "NEXT_TARGET_WARD",
+      "discount_salvage": 1,
+      "fallout": "Increases chance of rival protagonist or scavenger intercept in that ward."
+    },
+    {
+      "intel_type": "RIVAL_CAMP_COORDINATES",
+      "discount_salvage": 2,
+      "fallout": "Rival protagonist becomes hostile if they survive; Factor stocks rare salvage next tier."
+    },
+    {
+      "intel_type": "COPY_FRESH_DIALECT_DECK",
+      "discount_salvage": 1,
+      "fallout": "Marks 1 random slot in the copied deck as RED_UNDERLINE across outer wards."
+    }
+  ],
+  "tiers": [
+    {
+      "tier_id": "TIER_1_SLUICES",
+      "unlock_condition": "DEFAULT_START",
+      "stock": [
+        {
+          "item_id": "WAXED_CHALK",
+          "salvage_cost": 1,
+          "quantity": 2
+        },
+        {
+          "item_id": "TALLOW_EARPLUGS",
+          "salvage_cost": 1,
+          "quantity": 2
+        },
+        {
+          "item_id": "OIL_SOAKED_RAG",
+          "salvage_cost": 1,
+          "quantity": 2
+        },
+        {
+          "item_id": "CHIPPED_BONE_DIE",
+          "salvage_cost": 2,
+          "quantity": 1
+        },
+        {
+          "deck_unlock_id": "LOCK_KEEPER_CANT",
+          "salvage_cost": 2,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "tier_id": "TIER_2_OUTER_WARDS",
+      "unlock_condition": "AVATARS_DEFEATED >= 1 OR ANCHORS_TOUCHED >= 1",
+      "stock": [
+        {
+          "item_id": "LEAD_DAMPENER_BELL",
+          "salvage_cost": 2,
+          "quantity": 2
+        },
+        {
+          "item_id": "SILVERED_CORNER_PRISM",
+          "salvage_cost": 2,
+          "quantity": 1
+        },
+        {
+          "item_id": "IRON_FORGERY_PINS",
+          "salvage_cost": 2,
+          "quantity": 2
+        },
+        {
+          "item_id": "PHOSPHOR_FLARE",
+          "salvage_cost": 2,
+          "quantity": 2
+        },
+        {
+          "passphrase_slip_refill": 2,
+          "salvage_cost": 2,
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "tier_id": "TIER_3_BELFRY_ENDGAME",
+      "unlock_condition": "ANCHORS_TOUCHED >= 2 OR BELFRY_BREACHED",
+      "stock": [
+        {
+          "item_id": "BOTTLED_BLIND_SPOT",
+          "salvage_cost": 3,
+          "quantity": 1
+        },
+        {
+          "item_id": "COUNTERFEIT_PROBATE_WAX",
+          "salvage_cost": 3,
+          "quantity": 1
+        },
+        {
+          "item_id": "LOADED_BRASS_DIE",
+          "salvage_cost": 4,
+          "quantity": 1
+        },
+        {
+          "mortal_name_dossier": "RANDOM_UNKNOWN_AVATAR",
+          "salvage_cost": 3,
+          "quantity": 2
+        }
+      ]
+    }
+  ],
+  "district_wagers": [
+    {
+      "wager_id": "WAGER_CANALS_NO_ROTATE",
+      "district_id": "ZONE_1_CHIMING_CANALS",
+      "prompt": "Clear the Chiming Canals without rotating a single Codebook slot.",
+      "reward": {
+        "item_id": "LEAD_DAMPENER_BELL",
+        "bonus_discount_next_visit": 1
+      },
+      "forfeit": {
+        "lose_random_consumable": 1,
+        "party_doubt_delta": 10
+      }
+    },
+    {
+      "wager_id": "WAGER_VAULTS_NO_PASSPHRASE",
+      "district_id": "ZONE_2_TALLY_VAULTS",
+      "prompt": "Topple The Red Indenture without burning a single Passphrase Slip.",
+      "reward": {
+        "item_id": "COUNTERFEIT_PROBATE_WAX"
+      },
+      "forfeit": {
+        "lose_random_consumable": 1,
+        "party_doubt_delta": 15
+      }
+    },
+    {
+      "wager_id": "WAGER_CISTERNS_COLD_ONLY",
+      "district_id": "ZONE_3_SUNKEN_CISTERNS",
+      "prompt": "Survive the Sunken Cisterns using only COLD_CAMP posture.",
+      "reward": {
+        "item_id": "LOADED_BRASS_DIE"
+      },
+      "forfeit": {
+        "lose_random_consumable": 1,
+        "party_nerve_delta": 10
+      }
+    }
+  ],
+  "fallen_lead_fallout_stock": {
+    "TESSA": {
+      "item_id": "BRASS_PLUMB_MIRROR",
+      "salvage_cost": 3
+    },
+    "MILOS": {
+      "item_id": "TUNING_MALLET",
+      "salvage_cost": 3
+    },
+    "CLARA": {
+      "item_id": "REDACTED_DOSSIER_OTTILIE",
+      "salvage_cost": 3
+    },
+    "BETTINA": {
+      "item_id": "SUTURE_KIT",
+      "salvage_cost": 3
+    },
+    "JORAM": {
+      "item_id": "LEAD_LINED_DREDGE_HOOK",
+      "salvage_cost": 3
+    }
+  }
+}

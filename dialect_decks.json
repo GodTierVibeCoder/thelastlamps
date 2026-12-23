@@ -1,0 +1,549 @@
+{
+  "schema_version": "1.0.0",
+  "decks": [
+    {
+      "deck_id": "BENCH_MARK_CANT",
+      "display_name": "Bench-Mark Cant",
+      "origin_unit_id": "TESSA",
+      "theme": "Surveyor geometry and sightline shorthand",
+      "mechanical_bonus": {
+        "type": "GAZE_SIGN_CLARITY",
+        "description": "Bluff Key sign remains readable even in TILE_FOG."
+      },
+      "slots": {
+        "HOLD": [
+          {
+            "id": "BMC_HOLD_1",
+            "shout": "Pin the plumb!",
+            "sign": "Two fingers pressed vertical"
+          },
+          {
+            "id": "BMC_HOLD_2",
+            "shout": "Hold datum!",
+            "sign": "Flat palm leveled at eye"
+          },
+          {
+            "id": "BMC_HOLD_3",
+            "shout": "Freeze the glass!",
+            "sign": "Thumb locked against brow"
+          }
+        ],
+        "BREAK": [
+          {
+            "id": "BMC_BREAK_1",
+            "shout": "Sight the seam!",
+            "sign": "Crossed index fingers"
+          },
+          {
+            "id": "BMC_BREAK_2",
+            "shout": "Drop the line!",
+            "sign": "Sharp downward chop"
+          },
+          {
+            "id": "BMC_BREAK_3",
+            "shout": "Crack the stake!",
+            "sign": "Knuckle tap on chin"
+          }
+        ],
+        "SHIFT": [
+          {
+            "id": "BMC_SHIFT_1",
+            "shout": "Step two links!",
+            "sign": "Two-finger flick sideways"
+          },
+          {
+            "id": "BMC_SHIFT_2",
+            "shout": "Clear the arc!",
+            "sign": "Thumb sweep behind shoulder"
+          },
+          {
+            "id": "BMC_SHIFT_3",
+            "shout": "Offset left!",
+            "sign": "Bent wrist wave"
+          }
+        ],
+        "TOOL": [
+          {
+            "id": "BMC_TOOL_1",
+            "shout": "Flash the brass!",
+            "sign": "Open palm twist"
+          },
+          {
+            "id": "BMC_TOOL_2",
+            "shout": "Mark the brick!",
+            "sign": "Pinched fingers tapping hip"
+          },
+          {
+            "id": "BMC_TOOL_3",
+            "shout": "Throw the lamp!",
+            "sign": "Fist snapped open"
+          }
+        ]
+      },
+      "bluff_key": {
+        "id": "BMC_BLUFF",
+        "sign": "Reverse thumb tilt (Invert next shout)"
+      },
+      "default_passphrases": [
+        {
+          "call": "What's the drop at Lock Four?",
+          "response": "Three inches shy of dry."
+        },
+        {
+          "call": "Who holds the north chain?",
+          "response": "Nobody with both eyes."
+        }
+      ]
+    },
+    {
+      "deck_id": "FOUNDRY_TAPS",
+      "display_name": "Foundry Taps",
+      "origin_unit_id": "MILOS",
+      "theme": "Bell-casting rhythm calls and acoustic dampener slang",
+      "mechanical_bonus": {
+        "type": "SHOUT_BUFFER",
+        "extra_exposures_before_burn": 1,
+        "description": "Bell-Ears require 1 extra exposure before burning shouts in this deck."
+      },
+      "slots": {
+        "HOLD": [
+          {
+            "id": "FT_HOLD_1",
+            "shout": "Damp the rim!",
+            "sign": "Fist pressed flat to chest"
+          },
+          {
+            "id": "FT_HOLD_2",
+            "shout": "Dead bronze!",
+            "sign": "Open hand cupping ear"
+          },
+          {
+            "id": "FT_HOLD_3",
+            "shout": "Bite the clapper!",
+            "sign": "Two knuckles clenched"
+          }
+        ],
+        "BREAK": [
+          {
+            "id": "FT_BREAK_1",
+            "shout": "Strike the crown!",
+            "sign": "Hammer fist drop"
+          },
+          {
+            "id": "FT_BREAK_2",
+            "shout": "Split the casting!",
+            "sign": "Two fingers snapped apart"
+          },
+          {
+            "id": "FT_BREAK_3",
+            "shout": "Ring it sour!",
+            "sign": "Sharp wrist flick down"
+          }
+        ],
+        "SHIFT": [
+          {
+            "id": "FT_SHIFT_1",
+            "shout": "Off the pit!",
+            "sign": "Backhand sweep low"
+          },
+          {
+            "id": "FT_SHIFT_2",
+            "shout": "Back to slag!",
+            "sign": "Hooked thumb twice"
+          },
+          {
+            "id": "FT_SHIFT_3",
+            "shout": "Slip the trough!",
+            "sign": "Palm slide across ribs"
+          }
+        ],
+        "TOOL": [
+          {
+            "id": "FT_TOOL_1",
+            "shout": "Pour the sand!",
+            "sign": "Fingers sifting downward"
+          },
+          {
+            "id": "FT_TOOL_2",
+            "shout": "Drop the lead!",
+            "sign": "Closed fist lowered"
+          },
+          {
+            "id": "FT_TOOL_3",
+            "shout": "Choke the bell!",
+            "sign": "Two hands pinched tight"
+          }
+        ]
+      },
+      "bluff_key": {
+        "id": "FT_BLUFF",
+        "sign": "Double tap on belt buckle (Invert next shout)"
+      },
+      "default_passphrases": [
+        {
+          "call": "How's the tin mix?",
+          "response": "Too soft for winter."
+        },
+        {
+          "call": "Did the mold hold?",
+          "response": "Cracked at the waist."
+        }
+      ]
+    },
+    {
+      "deck_id": "CHANCERY_SIGN",
+      "display_name": "Chancery Sign",
+      "origin_unit_id": "CLARA",
+      "theme": "Minimalist probate clerk gestures and audit terminology",
+      "mechanical_bonus": {
+        "type": "TIGHT_SIGN_RESISTANCE",
+        "extra_visual_exposures_before_burn": 1,
+        "description": "TIGHT Hand Signs take +1 extra enemy visual observation before burning."
+      },
+      "slots": {
+        "HOLD": [
+          {
+            "id": "CS_HOLD_1",
+            "shout": "Stay the writ!",
+            "sign": "Index finger against knuckle"
+          },
+          {
+            "id": "CS_HOLD_2",
+            "shout": "Seal the page!",
+            "sign": "Thumb tucked in palm"
+          },
+          {
+            "id": "CS_HOLD_3",
+            "shout": "Hold probate!",
+            "sign": "Flat fingers against thigh"
+          }
+        ],
+        "BREAK": [
+          {
+            "id": "CS_BREAK_1",
+            "shout": "Strike the line!",
+            "sign": "Thumb drawn across finger"
+          },
+          {
+            "id": "CS_BREAK_2",
+            "shout": "Void the stub!",
+            "sign": "Quick two-finger tear motion"
+          },
+          {
+            "id": "CS_BREAK_3",
+            "shout": "Audit the neck!",
+            "sign": "Pointed pinky down"
+          }
+        ],
+        "SHIFT": [
+          {
+            "id": "CS_SHIFT_1",
+            "shout": "Turn the leaf!",
+            "sign": "Subtle wrist roll"
+          },
+          {
+            "id": "CS_SHIFT_2",
+            "shout": "File back!",
+            "sign": "Two fingers tapped behind hip"
+          },
+          {
+            "id": "CS_SHIFT_3",
+            "shout": "Cross the margin!",
+            "sign": "Index flick outward"
+          }
+        ],
+        "TOOL": [
+          {
+            "id": "CS_TOOL_1",
+            "shout": "Break wax!",
+            "sign": "Pinched thumb and middle finger"
+          },
+          {
+            "id": "CS_TOOL_2",
+            "shout": "Blot the ink!",
+            "sign": "Knuckle dab on coat"
+          },
+          {
+            "id": "CS_TOOL_3",
+            "shout": "Show counterfoil!",
+            "sign": "Three fingers fanned low"
+          }
+        ]
+      },
+      "bluff_key": {
+        "id": "CS_BLUFF",
+        "sign": "Ring finger curled inward (Invert next shout)"
+      },
+      "default_passphrases": [
+        {
+          "call": "Which ledger is missing?",
+          "response": "The green calfskin from Row Nine."
+        },
+        {
+          "call": "Who signed the seal?",
+          "response": "Nobody alive in this ward."
+        }
+      ]
+    },
+    {
+      "deck_id": "WARD_TRIAGE_CANT",
+      "display_name": "Ward-Triage Cant",
+      "origin_unit_id": "BETTINA",
+      "theme": "Low quarantine whispers and lazaretto suture cues",
+      "mechanical_bonus": {
+        "type": "LOW_NOISE_SHOUT",
+        "camp_drill_noise_reduction": 1,
+        "description": "Drilling out Code Fog at Blackout Camp generates -1 Camp Noise."
+      },
+      "slots": {
+        "HOLD": [
+          {
+            "id": "WTC_HOLD_1",
+            "shout": "Clamp the seam!",
+            "sign": "Pinched fingers held still"
+          },
+          {
+            "id": "WTC_HOLD_2",
+            "shout": "Keep the pulse!",
+            "sign": "Two fingers on inner wrist"
+          },
+          {
+            "id": "WTC_HOLD_3",
+            "shout": "Pin the sheet!",
+            "sign": "Fist pressed to hip"
+          }
+        ],
+        "BREAK": [
+          {
+            "id": "WTC_BREAK_1",
+            "shout": "Cut the stitch!",
+            "sign": "Scissor snip with two fingers"
+          },
+          {
+            "id": "WTC_BREAK_2",
+            "shout": "Lance it now!",
+            "sign": "Short forward jab"
+          },
+          {
+            "id": "WTC_BREAK_3",
+            "shout": "Bleed the joint!",
+            "sign": "Hooked finger pull"
+          }
+        ],
+        "SHIFT": [
+          {
+            "id": "WTC_SHIFT_1",
+            "shout": "Clear the cot!",
+            "sign": "Low palm brush"
+          },
+          {
+            "id": "WTC_SHIFT_2",
+            "shout": "Back to linen!",
+            "sign": "Thumb jerked toward rear"
+          },
+          {
+            "id": "WTC_SHIFT_3",
+            "shout": "Step off wet!",
+            "sign": "Two-finger lift"
+          }
+        ],
+        "TOOL": [
+          {
+            "id": "WTC_TOOL_1",
+            "shout": "Lime and salt!",
+            "sign": "Open hand shook once"
+          },
+          {
+            "id": "WTC_TOOL_2",
+            "shout": "Thread it!",
+            "sign": "Index loop in air"
+          },
+          {
+            "id": "WTC_TOOL_3",
+            "shout": "Tallow rag!",
+            "sign": "Palm wipe over knuckles"
+          }
+        ]
+      },
+      "bluff_key": {
+        "id": "WTC_BLUFF",
+        "sign": "Thumb crossed over wrist vein (Invert next shout)"
+      },
+      "default_passphrases": [
+        {
+          "call": "How's the fever ward?",
+          "response": "Dry sheets, cold floor."
+        },
+        {
+          "call": "Whose lace is tied to the grate?",
+          "response": "My brother's left boot."
+        }
+      ]
+    },
+    {
+      "deck_id": "DREDGERS_ARGOT",
+      "display_name": "Dredger's Argot",
+      "origin_unit_id": "JORAM",
+      "theme": "Canal-rat slang built around dirty bluffs and fast swaps",
+      "mechanical_bonus": {
+        "type": "FAST_BLUFF",
+        "bluff_d20_bonus": 2,
+        "description": "+2 on Unscripted Bluff d20 checks; swapping 1 burned slot in camp is free once per camp."
+      },
+      "slots": {
+        "HOLD": [
+          {
+            "id": "DA_HOLD_1",
+            "shout": "Nail the hatch!",
+            "sign": "Fist jammed down"
+          },
+          {
+            "id": "DA_HOLD_2",
+            "shout": "Bite the silt!",
+            "sign": "Flat hand planted low"
+          },
+          {
+            "id": "DA_HOLD_3",
+            "shout": "Plug the grate!",
+            "sign": "Knuckles locked together"
+          }
+        ],
+        "BREAK": [
+          {
+            "id": "DA_BREAK_1",
+            "shout": "Hook the ribs!",
+            "sign": "Crooked index yank"
+          },
+          {
+            "id": "DA_BREAK_2",
+            "shout": "Gut the catch!",
+            "sign": "Upward thumb slash"
+          },
+          {
+            "id": "DA_BREAK_3",
+            "shout": "Crack the shell!",
+            "sign": "Fist tapped against palm"
+          }
+        ],
+        "SHIFT": [
+          {
+            "id": "DA_SHIFT_1",
+            "shout": "Duck the weir!",
+            "sign": "Quick chin dip + finger wave"
+          },
+          {
+            "id": "DA_SHIFT_2",
+            "shout": "Bail dry!",
+            "sign": "Two fingers snapped back"
+          },
+          {
+            "id": "DA_SHIFT_3",
+            "shout": "Slide the wall!",
+            "sign": "Palm angled sideways"
+          }
+        ],
+        "TOOL": [
+          {
+            "id": "DA_TOOL_1",
+            "shout": "Spit the flare!",
+            "sign": "Snap fingers once"
+          },
+          {
+            "id": "DA_TOOL_2",
+            "shout": "Toss the bait!",
+            "sign": "Underhand flick"
+          },
+          {
+            "id": "DA_TOOL_3",
+            "shout": "Chalk it!",
+            "sign": "Thumb drag on palm"
+          }
+        ]
+      },
+      "bluff_key": {
+        "id": "DA_BLUFF",
+        "sign": "Spit or knuckle-flick off collar (Invert next shout)"
+      },
+      "default_passphrases": [
+        {
+          "call": "What's stuck in the sump?",
+          "response": "Copper wire and dead eels."
+        },
+        {
+          "call": "Who pays the weirman?",
+          "response": "Whoever gets through first."
+        }
+      ]
+    },
+    {
+      "deck_id": "LOCK_KEEPER_CANT",
+      "display_name": "Lock-Keeper Cant",
+      "origin_unit_id": "SHOP_UNLOCK",
+      "theme": "Disposably simple canal-crew calls sold by The Factor for clean full wipes",
+      "mechanical_bonus": {
+        "type": "LOW_CODE_FOG",
+        "description": "Full Cipher Wipe into this deck inflicts Code Fog on 1 fewer ally."
+      },
+      "slots": {
+        "HOLD": [
+          {
+            "id": "LKC_HOLD_1",
+            "shout": "Bar the sluice!",
+            "sign": "Forearm held horizontal"
+          },
+          {
+            "id": "LKC_HOLD_2",
+            "shout": "Chain tight!",
+            "sign": "Fist gripped high"
+          }
+        ],
+        "BREAK": [
+          {
+            "id": "LKC_BREAK_1",
+            "shout": "Drop the gate!",
+            "sign": "Sharp downward palm"
+          },
+          {
+            "id": "LKC_BREAK_2",
+            "shout": "Flush the lock!",
+            "sign": "Two-finger thrust"
+          }
+        ],
+        "SHIFT": [
+          {
+            "id": "LKC_SHIFT_1",
+            "shout": "Clear the sill!",
+            "sign": "Sideways thumb flick"
+          },
+          {
+            "id": "LKC_SHIFT_2",
+            "shout": "High bank!",
+            "sign": "Upward palm lift"
+          }
+        ],
+        "TOOL": [
+          {
+            "id": "LKC_TOOL_1",
+            "shout": "Oil the wheel!",
+            "sign": "Circular wrist twist"
+          },
+          {
+            "id": "LKC_TOOL_2",
+            "shout": "Light the post!",
+            "sign": "Raised index finger"
+          }
+        ]
+      },
+      "bluff_key": {
+        "id": "LKC_BLUFF",
+        "sign": "Crossed thumbs low (Invert next shout)"
+      },
+      "default_passphrases": [
+        {
+          "call": "Is the lower lock clear?",
+          "response": "Only when the fog drops."
+        }
+      ]
+    }
+  ]
+}
