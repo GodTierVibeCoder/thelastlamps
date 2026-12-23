@@ -209,7 +209,7 @@
     "TESSA": {
       "opening_title": "The Broken Transit",
       "spawn_label": "North Watch-Gate",
-      "spawn_room_id": "ROOM_01_LOCK_GATE",
+      "spawn_room_id": "ROOM_01_NORTH_GATE",
       "tutorial_partner_id": "MILOS",
       "focus_mechanics": [
         "Doorway Scouting",
@@ -221,8 +221,8 @@
     },
     "MILOS": {
       "opening_title": "Dead Resonance",
-      "spawn_label": "East Flood-Weir",
-      "spawn_room_id": "ROOM_02_FLOODED_WEIR",
+      "spawn_label": "East Lock-Walk",
+      "spawn_room_id": "ROOM_02_EAST_SLUICE",
       "tutorial_partner_id": "CLARA",
       "focus_mechanics": [
         "TILE_WATER Footing",
@@ -234,8 +234,8 @@
     },
     "CLARA": {
       "opening_title": "The Torn Stub",
-      "spawn_label": "Customhouse Culvert",
-      "spawn_room_id": "ROOM_03_SPEAKING_ARCH",
+      "spawn_label": "Lock-Keeper's Booth",
+      "spawn_room_id": "ROOM_06_TALLY_BOOTH",
       "tutorial_partner_id": "JORAM",
       "focus_mechanics": [
         "Stub-Walker Voice Traps",
@@ -247,8 +247,8 @@
     },
     "BETTINA": {
       "opening_title": "Wet Thread",
-      "spawn_label": "Lazaretto Drain",
-      "spawn_room_id": "ROOM_04_MIRROR_SUMP",
+      "spawn_label": "Flooded Archway",
+      "spawn_room_id": "ROOM_04_WET_ARCH",
       "tutorial_partner_id": "TESSA",
       "focus_mechanics": [
         "Pitch Darkness",
@@ -260,8 +260,8 @@
     },
     "JORAM": {
       "opening_title": "The Uncounted Body",
-      "spawn_label": "Ash-Silt Sump",
-      "spawn_room_id": "ROOM_05_FACTOR_ALCOVE",
+      "spawn_label": "Bell-Tuner's Sump",
+      "spawn_room_id": "ROOM_05_BELL_SUMP",
       "tutorial_partner_id": "BETTINA",
       "focus_mechanics": [
         "d20 Gambles",

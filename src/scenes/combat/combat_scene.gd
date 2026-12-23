@@ -10,6 +10,8 @@ extends Control
 ##     by a brass tack with red underlines, crimson Ear/Eye wax seals, graphite pencil fog,
 ##     TIGHT/BROAD toggles, purple Bluff Key wax seal, and perforated tear-off Passphrase Stubs.
 
+signal encounter_finished(outcome: Dictionary)
+
 const VIEWPORT_SIZE := Vector2(480.0, 270.0)
 const STAGE_RECT := Rect2(0.0, 0.0, 280.0, 236.0)
 const BOTTOM_RECT := Rect2(0.0, 236.0, 280.0, 34.0)
@@ -49,6 +51,11 @@ var active_arena_positions: Dictionary = ARENA_POSITIONS.duplicate()
 var active_avatar_id: String = ""
 var _pending_naming_avatar_id: String = ""
 
+var live_encounter_mode: bool = false
+var live_encounter_meta: Dictionary = {}
+var _encounter_resolved: bool = false
+var _pending_outcome_type: String = ""
+
 var selected_watcher_id: String = "PROTAGONIST"
 var selected_ally_id: String = "COMPANION_A"
 var selected_enemy_target_id: String = "STALKER_01"
@@ -77,9 +84,15 @@ var protag_action_btn: Button
 var silence_btn: Button
 var gamble_btn: Button
 var reset_btn: Button
+var flee_btn: Button
 var bluff_key_btn: Button
 var bluff_shout_btn: Button
 var roll_tray_overlay: RollTrayOverlay
+var outcome_panel: Panel
+var outcome_title_label: Label
+var outcome_body_label: Label
+var outcome_btn_primary: Button
+var outcome_btn_secondary: Button
 var log_line_label: Label
 var hover_status_label: Label
 var companion_tells_label: Label
@@ -111,6 +124,12 @@ func _process(delta: float) -> void:
 
 func setup_vertical_slice_encounter(options: Dictionary = {}) -> void:
 	DataLoader.ensure_loaded()
+	live_encounter_mode = false
+	live_encounter_meta = {}
+	_encounter_resolved = false
+	_pending_outcome_type = ""
+	if outcome_panel != null:
+		outcome_panel.visible = false
 	active_avatar_id = ""
 	_pending_naming_avatar_id = ""
 	var deck_id := String(options.get("deck_id", "BENCH_MARK_CANT"))
@@ -160,6 +179,12 @@ func setup_vertical_slice_encounter(options: Dictionary = {}) -> void:
 
 func setup_avatar_boss_encounter(avatar_id: String, campaign: CampaignState = null) -> void:
 	DataLoader.ensure_loaded()
+	live_encounter_mode = false
+	live_encounter_meta = {}
+	_encounter_resolved = false
+	_pending_outcome_type = ""
+	if outcome_panel != null:
+		outcome_panel.visible = false
 	active_avatar_id = avatar_id
 	_pending_naming_avatar_id = ""
 
@@ -209,6 +234,89 @@ func setup_avatar_boss_encounter(avatar_id: String, campaign: CampaignState = nu
 	_refresh_all()
 
 
+func setup_live_encounter(
+	combat_state: CombatState,
+	metadata: Dictionary = {},
+	event_logger: EventLogger = null
+) -> void:
+	DataLoader.ensure_loaded()
+	live_encounter_mode = true
+	live_encounter_meta = metadata.duplicate(true)
+	_encounter_resolved = false
+	_pending_outcome_type = ""
+	if outcome_panel != null:
+		outcome_panel.visible = false
+	_pending_naming_avatar_id = ""
+
+	active_avatar_id = String(metadata.get("boss_avatar_id", ""))
+	if active_avatar_id.is_empty():
+		for eid in combat_state.enemy_order:
+			var eu := combat_state.get_unit(eid)
+			if eu != null and eu.archetype == CombatUnit.ARCHETYPE_AVATAR:
+				active_avatar_id = eid
+				break
+
+	var active_logger := event_logger if event_logger != null else EventLog.logger
+	engine = CombatEngine.new(combat_state, active_logger, D20Resolver.new(700 + combat_state.turn))
+	selected_watcher_id = combat_state.protagonist_id
+	var comps := combat_state.get_living_companions()
+	selected_ally_id = comps[0].unit_id if not comps.is_empty() else combat_state.protagonist_id
+	var living_enemies := combat_state.get_living_enemies()
+	selected_enemy_target_id = living_enemies[0].unit_id if not living_enemies.is_empty() else ""
+	protagonist_action_slot = "BREAK"
+	active_hover_command = {}
+	last_turn_result = {}
+
+	var handoff: Dictionary = metadata.get("handoff", {})
+	if bool(handoff.get("is_zero_gaze_ambush", false)):
+		last_turn_summary = "0-GAZE AMBUSH! Pin Slips immediately or FLEE (+2 EXP)!"
+	elif int(handoff.get("pre_locked_count", 0)) > 0:
+		last_turn_summary = "SCOUT BREACH: %d Gaze pre-locked%s!" % [
+			int(handoff.get("pre_locked_count", 0)),
+			" + Free Sign" if bool(handoff.get("free_sign_applied", false)) else "",
+		]
+	elif not active_avatar_id.is_empty():
+		var av_prof := DataLoader.get_rival_avatar(active_avatar_id)
+		last_turn_summary = "RIVAL AVATAR: %s. Use [NAME!] to break phase." % String(av_prof.get("liturgy_title", active_avatar_id))
+	else:
+		last_turn_summary = "LIVE ENGAGEMENT: Pin Sight threats; guard your voice."
+
+	_rebuild_stage_tokens_from_state()
+	_refresh_all()
+
+
+func trigger_tactical_retreat() -> Dictionary:
+	if engine == null or _encounter_resolved:
+		return {"ok": false}
+	_encounter_resolved = true
+	var payload := {
+		"outcome": EncounterBridge.OUTCOME_RETREAT,
+		"combat_state": engine.state,
+		"meta": live_encounter_meta.duplicate(true),
+		"shatter_anchor": false,
+		"defeat_action": "",
+	}
+	encounter_finished.emit(payload)
+	return {"ok": true, "payload": payload}
+
+
+func confirm_encounter_outcome(shatter_anchor: bool = false, defeat_action: String = "RELOAD_SAVE") -> Dictionary:
+	if engine == null or _pending_outcome_type.is_empty() or _encounter_resolved:
+		return {"ok": false}
+	_encounter_resolved = true
+	if outcome_panel != null:
+		outcome_panel.visible = false
+	var payload := {
+		"outcome": _pending_outcome_type,
+		"combat_state": engine.state,
+		"meta": live_encounter_meta.duplicate(true),
+		"shatter_anchor": shatter_anchor,
+		"defeat_action": defeat_action,
+	}
+	encounter_finished.emit(payload)
+	return {"ok": true, "payload": payload}
+
+
 func set_selected_ally(ally_id: String) -> void:
 	if engine != null and engine.state.get_unit(ally_id) != null:
 		selected_ally_id = ally_id
@@ -249,8 +357,9 @@ func clear_hover_command() -> void:
 
 
 func execute_command_turn(command: Dictionary) -> Dictionary:
-	if engine == null:
+	if engine == null or _encounter_resolved or not _pending_outcome_type.is_empty():
 		return {}
+	_ensure_living_targets()
 	active_hover_command = {}
 	var res := engine.resolve_turn({
 		"protagonist_action": {
@@ -261,8 +370,40 @@ func execute_command_turn(command: Dictionary) -> Dictionary:
 	})
 	last_turn_result = res
 	last_turn_summary = _format_turn_summary(res)
+	_ensure_living_targets()
+	_check_encounter_end()
 	_refresh_all()
 	return res
+
+
+func _ensure_living_targets() -> void:
+	if engine == null:
+		return
+	var cur_e := engine.state.get_unit(selected_enemy_target_id)
+	if cur_e == null or not cur_e.is_alive:
+		var living_e := engine.state.get_living_enemies()
+		if not living_e.is_empty():
+			selected_enemy_target_id = living_e[0].unit_id
+	var cur_a := engine.state.get_unit(selected_ally_id)
+	if cur_a == null or not cur_a.is_alive:
+		var living_c := engine.state.get_living_companions()
+		if not living_c.is_empty():
+			selected_ally_id = living_c[0].unit_id
+		else:
+			selected_ally_id = engine.state.protagonist_id
+
+
+func _check_encounter_end() -> void:
+	if engine == null or _encounter_resolved:
+		return
+	var living_e := engine.state.get_living_enemies()
+	var living_p := engine.state.get_living_party()
+	if living_e.is_empty():
+		_pending_outcome_type = EncounterBridge.OUTCOME_VICTORY
+		_show_outcome_panel(EncounterBridge.OUTCOME_VICTORY)
+	elif living_p.is_empty():
+		_pending_outcome_type = EncounterBridge.OUTCOME_DEFEAT
+		_show_outcome_panel(EncounterBridge.OUTCOME_DEFEAT)
 
 
 func get_enemy_focus_amount(enemy_id: String) -> float:
@@ -383,6 +524,7 @@ func _build_ui_layout() -> void:
 	_build_stage_panel()
 	_build_bottom_bar()
 	_build_parchment_ledger_panel()
+	_build_outcome_banner()
 
 	roll_tray_overlay = RollTrayOverlay.new()
 	roll_tray_overlay.check_resolved.connect(_on_risk_check_resolved)
@@ -764,6 +906,11 @@ func _build_bottom_bar() -> void:
 	reset_btn.pressed.connect(func() -> void: setup_vertical_slice_encounter({"demo_fog_tool_for_comp_b": true}))
 	bottom_bar.add_child(reset_btn)
 
+	flee_btn = _make_button("FLEE", Vector2(170.0, 3.0), Vector2(28.0, 13.0), _dark_theme)
+	flee_btn.visible = false
+	flee_btn.pressed.connect(func() -> void: trigger_tactical_retreat())
+	bottom_bar.add_child(flee_btn)
+
 	# Diegetic companion tells (no numeric Sanity/Nerve/Doubt bars!)
 	companion_tells_label = _make_label("", Vector2(200.0, 4.0), Vector2(76.0, 12.0), Color(0.84, 0.78, 0.66), _dark_theme)
 	companion_tells_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -777,10 +924,119 @@ func _build_bottom_bar() -> void:
 	log_line_label = hover_status_label
 
 
+func _build_outcome_banner() -> void:
+	outcome_panel = Panel.new()
+	outcome_panel.position = Vector2(24.0, 62.0)
+	outcome_panel.size = Vector2(232.0, 108.0)
+	outcome_panel.z_index = 20
+	outcome_panel.visible = false
+	outcome_panel.add_theme_stylebox_override("panel", _flat_box(Color(0.08, 0.07, 0.08, 0.96), Color(0.90, 0.74, 0.36, 1.0)))
+	add_child(outcome_panel)
+
+	outcome_title_label = _make_label("ROOM CLEARED", Vector2(8.0, 8.0), Vector2(216.0, 14.0), Color(0.98, 0.86, 0.44), _dark_theme)
+	outcome_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	outcome_panel.add_child(outcome_title_label)
+
+	outcome_body_label = _make_label("", Vector2(10.0, 26.0), Vector2(212.0, 50.0), Color(0.86, 0.82, 0.74), _dark_theme)
+	outcome_body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	outcome_body_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	outcome_body_label.add_theme_font_size_override("font_size", 7)
+	outcome_panel.add_child(outcome_body_label)
+
+	outcome_btn_primary = _make_button("[ CONTINUE ]", Vector2(12.0, 82.0), Vector2(100.0, 18.0), _dark_theme)
+	outcome_btn_primary.pressed.connect(_on_outcome_primary_pressed)
+	outcome_panel.add_child(outcome_btn_primary)
+
+	outcome_btn_secondary = _make_button("[ SHATTER ]", Vector2(120.0, 82.0), Vector2(100.0, 18.0), _dark_theme)
+	outcome_btn_secondary.pressed.connect(_on_outcome_secondary_pressed)
+	outcome_panel.add_child(outcome_btn_secondary)
+
+
+func _show_outcome_panel(outcome_type: String) -> void:
+	if outcome_panel == null or engine == null:
+		return
+	var st := engine.state
+	var is_boss := bool(live_encounter_meta.get("is_boss", false)) or not active_avatar_id.is_empty()
+	outcome_panel.visible = true
+
+	if outcome_type == EncounterBridge.OUTCOME_VICTORY:
+		outcome_panel.add_theme_stylebox_override("panel", _flat_box(Color(0.08, 0.08, 0.09, 0.96), Color(0.90, 0.74, 0.36, 1.0)))
+		var alive_cnt := st.get_living_party().size()
+		if is_boss:
+			var av_prof := DataLoader.get_rival_avatar(active_avatar_id)
+			var anchor_name := String(av_prof.get("ritual_anchor_id", "ANCHOR")).replace("_", " ")
+			outcome_title_label.text = "AVATAR TOPPLED"
+			outcome_title_label.modulate = Color(0.98, 0.86, 0.44)
+			outcome_body_label.text = "%s broken (%d/%d standing).\nClaim %s for Ascension Weight, or Shatter it toward the Quiet Abort?" % [
+				String(av_prof.get("liturgy_title", active_avatar_id)),
+				alive_cnt,
+				st.party_order.size(),
+				anchor_name,
+			]
+			outcome_btn_primary.text = "[ CLAIM ANCHOR ]"
+			outcome_btn_primary.position = Vector2(12.0, 82.0)
+			outcome_btn_primary.set_deferred("size", Vector2(100.0, 18.0))
+			outcome_btn_secondary.visible = true
+			outcome_btn_secondary.text = "[ SHATTER ANCHOR ]"
+			outcome_btn_secondary.position = Vector2(120.0, 82.0)
+			outcome_btn_secondary.set_deferred("size", Vector2(100.0, 18.0))
+		else:
+			outcome_title_label.text = "ROOM CLEARED"
+			outcome_title_label.modulate = Color(0.96, 0.86, 0.46)
+			outcome_body_label.text = "Threats neutralized in %s.\nSquad standing: %d/%d | Exposure: %d\nCodebook ink & finite salvage preserved." % [
+				st.room_id,
+				alive_cnt,
+				st.party_order.size(),
+				st.room_exposure,
+			]
+			outcome_btn_primary.text = "[ CONTINUE ]" if live_encounter_mode else "[ RESET ARENA ]"
+			outcome_btn_primary.position = Vector2(56.0, 82.0)
+			outcome_btn_primary.set_deferred("size", Vector2(120.0, 18.0))
+			outcome_btn_secondary.visible = false
+	else:
+		outcome_panel.add_theme_stylebox_override("panel", _flat_box(Color(0.11, 0.05, 0.06, 0.97), Color(0.86, 0.24, 0.24, 1.0)))
+		outcome_title_label.text = "THE LAMPS GO OUT"
+		outcome_title_label.modulate = Color(0.98, 0.34, 0.32)
+		outcome_body_label.text = "The squad fell in %s.\nNo witness remains to keep the lantern lit." % st.room_id
+		outcome_btn_primary.text = "[ RELOAD SAVE ]" if live_encounter_mode else "[ RESET ARENA ]"
+		outcome_btn_primary.position = Vector2(12.0, 82.0)
+		outcome_btn_primary.set_deferred("size", Vector2(100.0, 18.0))
+		outcome_btn_secondary.visible = live_encounter_mode
+		outcome_btn_secondary.text = "[ RETURN TITLE ]"
+		outcome_btn_secondary.position = Vector2(120.0, 82.0)
+		outcome_btn_secondary.set_deferred("size", Vector2(100.0, 18.0))
+
+
+func _on_outcome_primary_pressed() -> void:
+	if not live_encounter_mode:
+		setup_vertical_slice_encounter({"demo_fog_tool_for_comp_b": true})
+		return
+	if _pending_outcome_type == EncounterBridge.OUTCOME_VICTORY:
+		confirm_encounter_outcome(false, "")
+	else:
+		confirm_encounter_outcome(false, "RELOAD_SAVE")
+
+
+func _on_outcome_secondary_pressed() -> void:
+	if not live_encounter_mode:
+		setup_vertical_slice_encounter({"demo_fog_tool_for_comp_b": true})
+		return
+	if _pending_outcome_type == EncounterBridge.OUTCOME_VICTORY:
+		confirm_encounter_outcome(true, "")
+	else:
+		confirm_encounter_outcome(false, "TITLE")
+
+
 func _refresh_all() -> void:
 	if engine == null:
 		return
 	var st := engine.state
+
+	if reset_btn != null:
+		reset_btn.visible = not live_encounter_mode
+	if flee_btn != null:
+		flee_btn.visible = live_encounter_mode
+		flee_btn.disabled = _encounter_resolved or not _pending_outcome_type.is_empty()
 
 	top_turn_label.text = "[TURN %02d]" % st.turn
 	top_exposure_label.text = "LAMP: QUIET" if st.room_exposure == 0 else "LAMP: ALERT (%d)" % st.room_exposure
@@ -1198,6 +1454,7 @@ func _on_risk_check_resolved(result: Dictionary) -> void:
 				last_turn_summary = "NAMED '%s'! %s" % [m_name, String(dis.get("disruption_type", "DISRUPTED"))]
 			else:
 				last_turn_summary = "NAMING '%s' FAILED (%d vs DC %d)" % [m_name, total, dc]
+			_check_encounter_end()
 			_refresh_all()
 			return
 
@@ -1216,6 +1473,7 @@ func _on_risk_check_resolved(result: Dictionary) -> void:
 
 	var suffix := "" if cost_notes.is_empty() else " | %s" % ", ".join(cost_notes)
 	last_turn_summary = "d20 %s (%d vs DC %d)%s" % [out, total, dc, suffix]
+	_check_encounter_end()
 	_refresh_all()
 
 

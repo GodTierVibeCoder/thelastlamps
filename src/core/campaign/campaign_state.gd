@@ -140,7 +140,7 @@ func start_new_run(selected_lead_id: String, third_member_id: String = "") -> bo
 		psychology.apply_doubt_spike(allies, doubt_pen, "PROTAGONIST_INITIAL_DOUBT", event_logger)
 		psychology.sync_all_to_units(party_units)
 
-	event_logger.set_context(current_district_id, String(opening_data.get("spawn_room_id", "ROOM_01_LOCK_GATE")), 0)
+	event_logger.set_context(current_district_id, String(opening_data.get("spawn_room_id", "ROOM_01_NORTH_GATE")), 0)
 	return true
 
 
@@ -297,20 +297,24 @@ func travel_to_district(district_id: String) -> bool:
 func build_exploration_state() -> ExplorationState:
 	var exp_state := ExplorationState.new()
 	exp_state.district_id = current_district_id
-	exp_state.current_room_id = String(opening_data.get("spawn_room_id", "ROOM_01_LOCK_GATE"))
+	exp_state.current_room_id = String(opening_data.get("spawn_room_id", "ROOM_01_NORTH_GATE"))
 	exp_state.salvage_count = salvage_count
 	exp_state.room_exposure = room_exposure
 	exp_state.floor_knowledge = floor_knowledge.duplicate(true)
 	if not exp_state.floor_knowledge.has("sold_intel_flags"):
 		exp_state.floor_knowledge["sold_intel_flags"] = [] as Array[String]
-	if not exp_state.floor_knowledge.has("rumor_entries"):
-		exp_state.floor_knowledge["rumor_entries"] = [] as Array[Dictionary]
+	if not exp_state.floor_knowledge.has("rumor_graph"):
+		exp_state.floor_knowledge["rumor_graph"] = [] as Array[Dictionary]
 	for flag in sold_intel_flags:
 		exp_state.record_rumor_intel(flag, "CAMPAIGN_SYNC")
 	exp_state.unlocked_decks = unlocked_deck_ids.duplicate()
 	exp_state.known_mortal_names = known_mortal_names.duplicate()
 	for uid in party_order:
 		exp_state.add_party_unit(party_units[uid])
+	if not party_order.is_empty():
+		exp_state.marching_watch[ExplorationState.WATCH_POINT] = party_order[0]
+		exp_state.marching_watch[ExplorationState.WATCH_REARGUARD] = party_order[1] if party_order.size() > 1 else party_order[0]
+		exp_state.marching_watch[ExplorationState.WATCH_LISTENER] = party_order[2] if party_order.size() > 2 else (party_order[1] if party_order.size() > 1 else party_order[0])
 	for item_k in inventory.keys():
 		exp_state.add_item(String(item_k), int(inventory[item_k]))
 	exp_state.psychology = psychology

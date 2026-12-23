@@ -41,6 +41,7 @@ var lantern_lit: bool = true
 var patrols_paused_in_alcove: bool = false
 
 var patrols: Array[Dictionary] = []         # roaming enemies loaded from LDtk
+var patrols_initialized: bool = false
 var scavenged_nodes: Dictionary = {}        # node_id -> true (finite non-respawning)
 var scouted_doors: Dictionary = {}          # door_id -> scout report dict
 var breadcrumbs: Array[Dictionary] = []     # placed physical trail markers

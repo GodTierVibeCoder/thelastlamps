@@ -45,7 +45,7 @@ func _bootstrap_from_map() -> void:
 	if map == null or not map.is_loaded:
 		return
 
-	if state.current_room_id.is_empty():
+	if state.current_room_id.is_empty() or not map.has_room(state.current_room_id):
 		var spawn := map.find_entity_by_field("spawn_id", "SPAWN_NORTH_GATE")
 		if not spawn.is_empty():
 			state.current_room_id = String(spawn["room_id"])
@@ -61,20 +61,57 @@ func _bootstrap_from_map() -> void:
 		state.district_id = String(cur_room.get("district_id", state.district_id))
 	event_logger.set_context(state.district_id, state.current_room_id, state.step_count)
 
-	if state.patrols.is_empty():
-		for rid in map.get_room_ids():
-			for ent in map.get_entities(rid, "EnemyPatrol"):
-				var fields: Dictionary = ent.get("fields", {})
-				state.patrols.append({
-					"patrol_id": String(fields.get("patrol_id", ent.get("iid", "PATROL"))),
-					"room_id": rid,
-					"cell": ent["grid"],
-					"archetype": String(fields.get("archetype", CombatUnit.ARCHETYPE_SIGHT_SENSITIVE)),
-					"enemy_id": String(fields.get("enemy_id", "SLIP_STALKER")),
-					"patrol_ticks": 0,
-					"alerted": false,
-					"alert_source": "",
-				})
+	if not state.patrols_initialized:
+		if state.patrols.is_empty():
+			for rid in map.get_room_ids():
+				for ent in map.get_entities(rid, "EnemyPatrol"):
+					var fields: Dictionary = ent.get("fields", {})
+					state.patrols.append({
+						"patrol_id": String(fields.get("patrol_id", ent.get("iid", "PATROL"))),
+						"room_id": rid,
+						"cell": ent["grid"],
+						"archetype": String(fields.get("archetype", CombatUnit.ARCHETYPE_SIGHT_SENSITIVE)),
+						"enemy_id": String(fields.get("enemy_id", "SLIP_STALKER")),
+						"patrol_ticks": 0,
+						"alerted": false,
+						"alert_source": "",
+					})
+		state.patrols_initialized = true
+
+	# Ensure party_cell is walkable in the active room (critical when starting in non-R1 Lead opening rooms)
+	if not map.is_walkable(state.current_room_id, state.party_cell):
+		state.party_cell = _find_safe_room_cell(state.current_room_id)
+
+
+func _find_safe_room_cell(room_id: String) -> Vector2i:
+	var spawns := map.get_entities(room_id, "PlayerSpawn")
+	if not spawns.is_empty():
+		var sg: Vector2i = spawns[0]["grid"]
+		if map.is_walkable(room_id, sg):
+			return sg
+	var room := map.get_room(room_id)
+	var gw := int(room.get("grid_width", 12))
+	var gh := int(room.get("grid_height", 8))
+	var fallback := Vector2i(2, 1)
+	var found_fallback := false
+	for y in range(1, gh - 1):
+		for x in range(1, gw - 1):
+			var c := Vector2i(x, y)
+			if not map.is_walkable(room_id, c):
+				continue
+			if not found_fallback:
+				fallback = c
+				found_fallback = true
+			var too_close := false
+			for p in state.patrols:
+				if String(p.get("room_id", "")) == room_id:
+					var pc: Vector2i = p["cell"]
+					if absi(pc.x - c.x) + absi(pc.y - c.y) <= 2:
+						too_close = true
+						break
+			if not too_close:
+				return c
+	return fallback
 
 
 func set_pace(new_pace: String) -> String:
@@ -119,6 +156,7 @@ func move_step(direction: Vector2i) -> Dictionary:
 	var sniffed_forgery_ids: Array[String] = []
 	var alerted_patrol_ids: Array[String] = []
 	var advanced_stalker_ids: Array[String] = []
+	var contact_patrol_ids: Array[String] = []
 
 	for _i in range(max_tiles):
 		var next_cell := state.party_cell + norm_dir
@@ -141,6 +179,13 @@ func move_step(direction: Vector2i) -> Dictionary:
 			break
 		for sid in crumb_check.get("sniffed_ids", []):
 			sniffed_forgery_ids.append(String(sid))
+
+		# Check for patrol contact (Manhattan distance <= 1) unless paused in alcove.
+		if not state.patrols_paused_in_alcove:
+			var nearby := get_contact_patrol_ids(1)
+			if not nearby.is_empty():
+				contact_patrol_ids = nearby
+				break
 
 		# Stop early if stepping onto a Doorway or SpeculatorAlcove tile.
 		if not get_doorway_at(state.party_cell).is_empty() or not get_alcove_at(state.party_cell).is_empty():
@@ -171,7 +216,29 @@ func move_step(direction: Vector2i) -> Dictionary:
 		"advanced_stalker_ids": advanced_stalker_ids,
 		"triggered_zero_gaze_ambush": triggered_ambush,
 		"sniffed_forgery_ids": sniffed_forgery_ids,
+		"contact_patrol_ids": contact_patrol_ids,
 	}
+
+
+func get_room_patrols(room_id: String = "") -> Array[Dictionary]:
+	var target_room := room_id if not room_id.is_empty() else state.current_room_id
+	var found: Array[Dictionary] = []
+	for p in state.patrols:
+		if String(p.get("room_id", "")) == target_room:
+			found.append(p.duplicate(true))
+	return found
+
+
+func get_contact_patrol_ids(max_manhattan: int = 1) -> Array[String]:
+	var ids: Array[String] = []
+	for p in state.patrols:
+		if String(p.get("room_id", "")) != state.current_room_id:
+			continue
+		var pc: Vector2i = p["cell"]
+		var dist := absi(pc.x - state.party_cell.x) + absi(pc.y - state.party_cell.y)
+		if dist <= max_manhattan:
+			ids.append(String(p.get("patrol_id", "")))
+	return ids
 
 
 func get_doorway_at(cell: Vector2i) -> Dictionary:

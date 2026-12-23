@@ -6,13 +6,27 @@ extends Control
 ## centered Doorway Scouting modal, RollTrayOverlay, and SpeculatorShopOverlay.
 ## Hard Rule: Zero ScrollContainers and zero numeric Sanity/Nerve/Doubt progress bars.
 
+signal return_to_title_requested()
+signal combat_started(meta: Dictionary)
+signal combat_completed(commit_result: Dictionary)
+
 const VIEWPORT_SIZE := Vector2(480.0, 270.0)
 const DEFAULT_MAP_PATH := "res://assets/maps/zone0_dry_sluices_floor.ldtk"
+
+const ROOM_NPC_MAP := {
+	"ROOM_01_NORTH_GATE": "NPC_SLUICE_SCAVENGER",
+	"ROOM_02_EAST_SLUICE": "RECRUIT_VEDA_VAULTS",
+	"ROOM_03_FACTOR_ALCOVE": "NPC_SLUICE_SCAVENGER",
+	"ROOM_04_WET_ARCH": "RECRUIT_GRIST_SLUICES",
+	"ROOM_05_BELL_SUMP": "RECRUIT_OMA_CISTERNS",
+	"ROOM_06_TALLY_BOOTH": "RECRUIT_HECTOR_VAULT_BORDER",
+}
 
 var ldtk_map: LdtkMap
 var engine: ExplorationEngine
 var shop: SpeculatorShop
 var codebook: CodebookLedger
+var save_path: String = SaveManager.DEFAULT_SAVE_PATH
 
 var _dark_theme: Theme
 var _paper_theme: Theme
@@ -42,6 +56,8 @@ var sketch_btn: Button
 var shop_btn: Button
 var camp_btn: Button
 var npc_btn: Button
+var engage_btn: Button
+var menu_btn: Button
 var bottom_status_label: Label
 
 # Doorway Scouting Modal (UI_WIREFRAMES.md Section 1)
@@ -55,6 +71,17 @@ var door_flash_sign_btn: Button
 var door_breach_btn: Button
 var door_back_btn: Button
 
+# Run / Pause / Save Menu Modal
+var run_menu_scrim: ColorRect
+var run_menu_panel: Panel
+var run_menu_info_label: Label
+var run_menu_save_btn: Button
+var run_menu_load_btn: Button
+var run_menu_avatar_btn: Button
+var run_menu_assize_btn: Button
+var run_menu_title_btn: Button
+var run_menu_resume_btn: Button
+
 var active_scout_door_id: String = ""
 var pre_breach_lock_front: bool = true
 var pre_breach_flash_sign: bool = false
@@ -67,6 +94,8 @@ var camp_overlay: BlackoutCampScene
 var shop_overlay: SpeculatorShopOverlay
 var roll_tray_overlay: RollTrayOverlay
 var npc_overlay: NpcEncounterOverlay
+var combat_overlay: CombatScene
+var apotheosis_overlay: ApotheosisOverlay
 
 
 func _ready() -> void:
@@ -78,7 +107,14 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if roll_tray_overlay.visible or shop_overlay.visible or camp_overlay.visible or doorway_modal.visible or (npc_overlay != null and npc_overlay.visible):
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		if run_menu_panel != null and run_menu_panel.visible:
+			close_run_menu()
+			return
+		if not _is_any_modal_open():
+			open_run_menu()
+			return
+	if _is_any_modal_open():
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
@@ -90,6 +126,42 @@ func _unhandled_input(event: InputEvent) -> void:
 				move_party(Vector2i(-1, 0))
 			KEY_D, KEY_RIGHT:
 				move_party(Vector2i(1, 0))
+
+
+func _is_any_modal_open() -> bool:
+	return (
+		(roll_tray_overlay != null and roll_tray_overlay.visible)
+		or (shop_overlay != null and shop_overlay.visible)
+		or (camp_overlay != null and camp_overlay.visible)
+		or (doorway_modal != null and doorway_modal.visible)
+		or (npc_overlay != null and npc_overlay.visible)
+		or (combat_overlay != null and combat_overlay.visible)
+		or (apotheosis_overlay != null and apotheosis_overlay.visible)
+		or (run_menu_panel != null and run_menu_panel.visible)
+	)
+
+
+func _hide_all_overlays() -> void:
+	if doorway_modal_scrim != null:
+		doorway_modal_scrim.visible = false
+	if doorway_modal != null:
+		doorway_modal.visible = false
+	if camp_overlay != null:
+		camp_overlay.visible = false
+	if shop_overlay != null:
+		shop_overlay.visible = false
+	if roll_tray_overlay != null:
+		roll_tray_overlay.visible = false
+	if npc_overlay != null:
+		npc_overlay.visible = false
+	if combat_overlay != null:
+		combat_overlay.visible = false
+	if apotheosis_overlay != null:
+		apotheosis_overlay.visible = false
+	if run_menu_scrim != null:
+		run_menu_scrim.visible = false
+	if run_menu_panel != null:
+		run_menu_panel.visible = false
 
 
 func setup_floor_session(map_path: String = DEFAULT_MAP_PATH) -> void:
@@ -116,13 +188,7 @@ func setup_floor_session(map_path: String = DEFAULT_MAP_PATH) -> void:
 
 	active_scout_door_id = ""
 	_pending_blind_touch_node_id = ""
-	doorway_modal_scrim.visible = false
-	doorway_modal.visible = false
-	camp_overlay.visible = false
-	shop_overlay.visible = false
-	roll_tray_overlay.visible = false
-	if npc_overlay != null:
-		npc_overlay.visible = false
+	_hide_all_overlays()
 	last_status_message = "Zone 0: North Lock-Gate. Scout doors or scavenge crates."
 	refresh_all()
 
@@ -143,13 +209,7 @@ func setup_campaign_session(campaign: CampaignState, map_path: String = DEFAULT_
 
 	active_scout_door_id = ""
 	_pending_blind_touch_node_id = ""
-	doorway_modal_scrim.visible = false
-	doorway_modal.visible = false
-	camp_overlay.visible = false
-	shop_overlay.visible = false
-	roll_tray_overlay.visible = false
-	if npc_overlay != null:
-		npc_overlay.visible = false
+	_hide_all_overlays()
 	var lead_prof := DataLoader.get_playable_lead(campaign.lead_id)
 	var opening := DataLoader.get_opening(campaign.lead_id)
 	last_status_message = "%s: \"%s\" (%s)." % [
@@ -160,13 +220,49 @@ func setup_campaign_session(campaign: CampaignState, map_path: String = DEFAULT_
 	refresh_all()
 
 
-func open_npc_encounter(encounter_id: String = "NPC_SLUICE_SCAVENGER") -> bool:
+func setup_loaded_run(
+	loaded: Dictionary,
+	source_save_path: String = SaveManager.DEFAULT_SAVE_PATH,
+	map_path: String = DEFAULT_MAP_PATH
+) -> bool:
+	if not bool(loaded.get("ok", false)):
+		return false
+	DataLoader.ensure_loaded()
+	save_path = source_save_path if not source_save_path.is_empty() else SaveManager.DEFAULT_SAVE_PATH
+	ldtk_map = LdtkMap.new()
+	ldtk_map.load_from_file(map_path)
+
+	active_campaign = loaded["campaign"]
+	var exp_state: ExplorationState = loaded["exploration_state"]
+	codebook = loaded["codebook"]
+	shop = loaded["shop"]
+	engine = ExplorationEngine.new(ldtk_map, exp_state, DataLoader.store, active_campaign.event_logger, D20Resolver.new(404))
+
+	active_scout_door_id = ""
+	_pending_blind_touch_node_id = ""
+	_hide_all_overlays()
+	last_status_message = "Resumed %s in %s (Patrols left: %d)." % [
+		active_campaign.lead_id,
+		exp_state.current_room_id,
+		exp_state.patrols.size(),
+	]
+	refresh_all()
+	return true
+
+
+func get_room_npc_encounter_id(room_id: String = "") -> String:
+	var rid := room_id if not room_id.is_empty() else (engine.state.current_room_id if engine != null else "ROOM_01_NORTH_GATE")
+	return String(ROOM_NPC_MAP.get(rid, "NPC_SLUICE_SCAVENGER"))
+
+
+func open_npc_encounter(encounter_id: String = "") -> bool:
 	if npc_overlay == null:
 		return false
 	if active_campaign == null:
 		active_campaign = CampaignState.new(DataLoader.store, EventLog.logger)
 		active_campaign.start_new_run("TESSA", "CLARA")
-	return npc_overlay.open_encounter(encounter_id, active_campaign)
+	var eid := encounter_id if not encounter_id.is_empty() else get_room_npc_encounter_id()
+	return npc_overlay.open_encounter(eid, active_campaign)
 
 
 func _on_npc_encounter_resolved(res: Dictionary) -> void:
@@ -176,6 +272,12 @@ func _on_npc_encounter_resolved(res: Dictionary) -> void:
 		for flag in active_campaign.sold_intel_flags:
 			engine.state.record_rumor_intel(flag, "NPC_ENCOUNTER")
 		engine.state.known_mortal_names = active_campaign.known_mortal_names.duplicate()
+		# Sync newly recruited active companions straight into ExplorationState!
+		for uid in active_campaign.party_order:
+			if not engine.state.party_units.has(uid):
+				engine.state.add_party_unit(active_campaign.party_units[uid])
+		for ik in active_campaign.inventory.keys():
+			engine.state.inventory[String(ik)] = int(active_campaign.inventory[ik])
 	var eff: Dictionary = res.get("applied_effects", {})
 	if not String(eff.get("recruited_companion_id", "")).is_empty():
 		last_status_message = "Recruited %s into your Tampion watch!" % String(eff["recruited_companion_id"])
@@ -188,13 +290,231 @@ func _on_npc_encounter_resolved(res: Dictionary) -> void:
 	refresh_all()
 
 
+func engage_room_patrols(patrol_ids: Array[String] = [], force_zero_gaze: bool = false) -> Dictionary:
+	if engine == null or combat_overlay == null:
+		return {"ok": false, "reason": "NOT_READY"}
+	var built := EncounterBridge.build_room_combat_state(
+		engine,
+		codebook,
+		DataLoader.store,
+		patrol_ids,
+		{"is_zero_gaze_ambush": force_zero_gaze}
+	)
+	var cs: CombatState = built["combat_state"]
+	var meta := {
+		"engaged_patrol_ids": built["engaged_patrol_ids"],
+		"is_boss": false,
+		"boss_avatar_id": "",
+		"handoff": built["handoff"],
+	}
+	close_run_menu()
+	combat_overlay.setup_live_encounter(cs, meta, engine.event_logger)
+	combat_overlay.visible = true
+	combat_started.emit(meta)
+	return {"ok": true, "meta": meta, "combat_state": cs}
+
+
+func challenge_next_avatar(avatar_id_override: String = "") -> Dictionary:
+	if engine == null or combat_overlay == null:
+		return {"ok": false, "reason": "NOT_READY"}
+	var target_av := avatar_id_override
+	if target_av.is_empty():
+		if active_campaign != null:
+			var lead_prof := DataLoader.get_playable_lead(active_campaign.lead_id)
+			var rival := String(lead_prof.get("target_avatar_id", ""))
+			if not rival.is_empty() and rival != "ANY" and not active_campaign.defeated_avatar_ids.has(rival):
+				target_av = rival
+			else:
+				for aid in CampaignState.ALL_AVATAR_IDS:
+					if not active_campaign.defeated_avatar_ids.has(aid):
+						target_av = aid
+						break
+		if target_av.is_empty():
+			target_av = AvatarBossAI.AVATAR_PARHELION
+
+	var built := EncounterBridge.build_room_combat_state(
+		engine,
+		codebook,
+		DataLoader.store,
+		[] as Array[String],
+		{"is_boss": true, "boss_avatar_id": target_av}
+	)
+	var cs: CombatState = built["combat_state"]
+	var meta := {
+		"engaged_patrol_ids": [] as Array[String],
+		"is_boss": true,
+		"boss_avatar_id": target_av,
+		"handoff": built["handoff"],
+	}
+	close_run_menu()
+	combat_overlay.setup_live_encounter(cs, meta, engine.event_logger)
+	combat_overlay.visible = true
+	combat_started.emit(meta)
+	return {"ok": true, "meta": meta, "combat_state": cs}
+
+
+func _on_combat_encounter_finished(payload: Dictionary) -> void:
+	if engine == null:
+		return
+	var outcome := String(payload.get("outcome", EncounterBridge.OUTCOME_RETREAT))
+	var cs: CombatState = payload.get("combat_state", null)
+	var meta: Dictionary = payload.get("meta", {})
+	var patrol_ids: Array[String] = []
+	for pid in meta.get("engaged_patrol_ids", []):
+		patrol_ids.append(String(pid))
+
+	var commit_res := EncounterBridge.commit_combat_outcome(
+		cs,
+		engine.state,
+		active_campaign,
+		outcome,
+		patrol_ids,
+		engine.event_logger,
+		{
+			"is_boss": bool(meta.get("is_boss", false)),
+			"boss_avatar_id": String(meta.get("boss_avatar_id", "")),
+			"shatter_anchor": bool(payload.get("shatter_anchor", false)),
+		}
+	)
+
+	if combat_overlay != null:
+		combat_overlay.visible = false
+
+	match outcome:
+		EncounterBridge.OUTCOME_VICTORY:
+			save_current_run()
+			if bool(meta.get("is_boss", false)):
+				var wt := active_campaign.get_anchor_weight() if active_campaign != null else 0
+				var sh := active_campaign.shattered_anchor_ids.size() if active_campaign != null else 0
+				if wt >= 2 or sh >= 2:
+					last_status_message = "AVATAR TOPPLED! Glass Belfry Assize unlocked — press ASSIZE!"
+				else:
+					last_status_message = "AVATAR TOPPLED (+%d SLV)! Auto-saved." % int(commit_res.get("salvage_gained", 0))
+			else:
+				last_status_message = "Room threat cleared (+%d SLV, %d patrols left). Auto-saved." % [
+					int(commit_res.get("salvage_gained", 0)),
+					int(commit_res.get("remaining_patrols_on_floor", 0)),
+				]
+		EncounterBridge.OUTCOME_RETREAT:
+			_nudge_party_away_from_patrols()
+			last_status_message = "Tactical Retreat! Room Exposure +2 (patrol remains)."
+		EncounterBridge.OUTCOME_DEFEAT:
+			var act := String(payload.get("defeat_action", "TITLE"))
+			if act == "RELOAD_SAVE" and SaveManager.has_save(save_path):
+				load_saved_run(save_path)
+				combat_completed.emit(commit_res)
+				return
+			return_to_title_requested.emit()
+			combat_completed.emit(commit_res)
+			return
+
+	refresh_all()
+	combat_completed.emit(commit_res)
+
+
+func _nudge_party_away_from_patrols() -> void:
+	if engine == null or ldtk_map == null:
+		return
+	if engine.get_contact_patrol_ids(1).is_empty():
+		return
+	var dirs: Array[Vector2i] = [Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1)]
+	for d in dirs:
+		var cand := engine.state.party_cell + d
+		if ldtk_map.is_walkable(engine.state.current_room_id, cand):
+			var prev := engine.state.party_cell
+			engine.state.party_cell = cand
+			if engine.get_contact_patrol_ids(1).is_empty():
+				return
+			engine.state.party_cell = prev
+
+
+func open_apotheosis_crucible() -> void:
+	if apotheosis_overlay == null:
+		return
+	if active_campaign == null:
+		active_campaign = CampaignState.new(DataLoader.store, EventLog.logger)
+		active_campaign.start_new_run("TESSA", "CLARA")
+	close_run_menu()
+	apotheosis_overlay.open_crucible(active_campaign, codebook, engine.state if engine != null else null)
+
+
+func open_run_menu() -> void:
+	if run_menu_panel == null or run_menu_scrim == null:
+		return
+	_refresh_run_menu()
+	run_menu_scrim.visible = true
+	run_menu_panel.visible = true
+
+
+func close_run_menu() -> void:
+	if run_menu_scrim != null:
+		run_menu_scrim.visible = false
+	if run_menu_panel != null:
+		run_menu_panel.visible = false
+
+
+func save_current_run(path: String = "") -> Dictionary:
+	if engine == null or active_campaign == null:
+		return {"ok": false, "reason": "NO_ACTIVE_RUN"}
+	var target := path if not path.is_empty() else save_path
+	var res := SaveManager.save_to_file(target, active_campaign, engine.state, codebook, shop)
+	if bool(res.get("ok", false)):
+		last_status_message = "Run saved (%s in %s)." % [active_campaign.lead_id, engine.state.current_room_id]
+	else:
+		last_status_message = "Save failed: %s" % String(res.get("reason", ""))
+	_refresh_run_menu()
+	refresh_all()
+	return res
+
+
+func load_saved_run(path: String = "") -> Dictionary:
+	var target := path if not path.is_empty() else save_path
+	var loaded := SaveManager.load_from_file(target, DataLoader.store, ldtk_map, EventLog.logger)
+	if bool(loaded.get("ok", false)):
+		setup_loaded_run(loaded, target)
+	else:
+		last_status_message = "Load failed: %s" % String(loaded.get("reason", ""))
+		refresh_all()
+	return loaded
+
+
+func _on_engage_context_pressed() -> void:
+	if engine == null:
+		return
+	if bool(engine.state.pending_combat_setup.get("is_zero_gaze_ambush", false)):
+		engage_room_patrols([], true)
+		return
+	if not engine.get_room_patrols().is_empty():
+		engage_room_patrols([], false)
+		return
+	if active_campaign != null and (active_campaign.get_anchor_weight() >= 2 or active_campaign.shattered_anchor_ids.size() >= 2):
+		open_apotheosis_crucible()
+		return
+	challenge_next_avatar()
+
+
 func move_party(dir: Vector2i) -> Dictionary:
 	if engine == null:
 		return {}
+	# If a post-camp 0-Gaze ambush is already armed, stepping out triggers it immediately!
+	var pre_armed_ambush := bool(engine.state.pending_combat_setup.get("is_zero_gaze_ambush", false))
 	var res := engine.move_step(dir)
-	if bool(res.get("triggered_zero_gaze_ambush", false)):
-		last_status_message = "!FORGED TRAIL AMBUSH! 0-Gaze encounter queued!"
-	elif bool(res.get("stepped_water", false)):
+	var contact_ids: Array[String] = []
+	for cid in res.get("contact_patrol_ids", []):
+		contact_ids.append(String(cid))
+
+	if pre_armed_ambush or bool(res.get("triggered_zero_gaze_ambush", false)):
+		last_status_message = "!0-GAZE AMBUSH! Launching combat!"
+		refresh_all()
+		engage_room_patrols([], true)
+		return res
+	if not contact_ids.is_empty():
+		last_status_message = "PATROL CONTACT! Engaging %s!" % contact_ids[0]
+		refresh_all()
+		engage_room_patrols(contact_ids, false)
+		return res
+
+	if bool(res.get("stepped_water", false)):
 		last_status_message = "SPLASH! Water ripple alerted room Listeners."
 	elif not res.get("alerted_patrol_ids", []).is_empty():
 		last_status_message = "SPRINT NOISE! Listeners pre-alerted in adjacent rooms."
@@ -351,14 +671,29 @@ func refresh_all() -> void:
 
 	var exp_txt := "QUIET" if st.room_exposure == 0 else "ALERT(%d)" % st.room_exposure
 	var pause_txt := " | PAUSED" if st.patrols_paused_in_alcove else ""
-	gear_summary_label.text = "LAMP:%s%s\nCHALK:%d  TWINE:%d  PINS:%d\nSKETCHED: %d/6 ROOMS" % [
+	var wt := active_campaign.get_anchor_weight() if active_campaign != null else 0
+	var sh := active_campaign.shattered_anchor_ids.size() if active_campaign != null else 0
+	gear_summary_label.text = "LAMP:%s%s | WT:%d SH:%d\nCHALK:%d  TWINE:%d  PINS:%d\nSKETCH:%d/6  PATROLS:%d" % [
 		exp_txt,
 		pause_txt,
+		wt,
+		sh,
 		st.get_item_uses("WAXED_CHALK"),
 		st.get_item_uses("KNOTTED_TWINE"),
 		st.get_item_uses("IRON_FORGERY_PINS"),
 		st.hand_drawn_map.size(),
+		st.patrols.size(),
 	]
+
+	if engage_btn != null:
+		if bool(st.pending_combat_setup.get("is_zero_gaze_ambush", false)):
+			engage_btn.text = "!AMBUSH!"
+		elif not engine.get_room_patrols().is_empty():
+			engage_btn.text = "FIGHT"
+		elif wt >= 2 or sh >= 2:
+			engage_btn.text = "ASSIZE"
+		else:
+			engage_btn.text = "AVATAR"
 
 	var pending_txt := ""
 	if not st.pending_combat_setup.is_empty():
@@ -367,7 +702,7 @@ func refresh_all() -> void:
 		else:
 			pending_txt = "\nPRE-BREACH GAZE ARMED"
 	sensory_feed_label.text = last_status_message + pending_txt
-	bottom_status_label.text = "POS:(%d,%d)" % [st.party_cell.x, st.party_cell.y]
+	bottom_status_label.text = "(%d,%d)" % [st.party_cell.x, st.party_cell.y]
 
 
 func _on_roll_tray_resolved(result: Dictionary) -> void:
@@ -488,26 +823,26 @@ func _build_layout() -> void:
 	sensory_feed_label.add_theme_font_size_override("font_size", 7)
 	right_panel.add_child(sensory_feed_label)
 
-	# Bottom 26px Contextual Action Bar
+	# Bottom 26px Contextual Action Bar (tightly packed, zero overflow across 480px)
 	var bottom_bar := Panel.new()
 	bottom_bar.position = Vector2(0.0, 244.0)
 	bottom_bar.size = Vector2(480.0, 26.0)
 	bottom_bar.add_theme_stylebox_override("panel", _flat_box(Color(0.09, 0.09, 0.11, 1.0), Color(0.32, 0.28, 0.20, 1.0)))
 	add_child(bottom_bar)
 
-	lamp_btn = _make_button("LAMP", Vector2(4.0, 6.0), Vector2(38.0, 14.0), _dark_theme)
+	lamp_btn = _make_button("LAMP", Vector2(4.0, 6.0), Vector2(34.0, 14.0), _dark_theme)
 	lamp_btn.pressed.connect(func() -> void: trigger_scavenge(ExplorationEngine.SCAVENGE_LAMP_SWEEP))
 	bottom_bar.add_child(lamp_btn)
 
-	probe_btn = _make_button("PROBE", Vector2(44.0, 6.0), Vector2(42.0, 14.0), _dark_theme)
+	probe_btn = _make_button("PROBE", Vector2(40.0, 6.0), Vector2(38.0, 14.0), _dark_theme)
 	probe_btn.pressed.connect(func() -> void: trigger_scavenge(ExplorationEngine.SCAVENGE_PROBE_AND_TAP))
 	bottom_bar.add_child(probe_btn)
 
-	touch_btn = _make_button("TOUCH", Vector2(88.0, 6.0), Vector2(42.0, 14.0), _dark_theme)
+	touch_btn = _make_button("TOUCH", Vector2(80.0, 6.0), Vector2(38.0, 14.0), _dark_theme)
 	touch_btn.pressed.connect(func() -> void: trigger_scavenge(ExplorationEngine.SCAVENGE_BLIND_TOUCH))
 	bottom_bar.add_child(touch_btn)
 
-	mark_btn = _make_button("MARK", Vector2(132.0, 6.0), Vector2(38.0, 14.0), _dark_theme)
+	mark_btn = _make_button("MARK", Vector2(120.0, 6.0), Vector2(34.0, 14.0), _dark_theme)
 	mark_btn.pressed.connect(func() -> void:
 		var r := engine.place_breadcrumb(ExplorationEngine.BREADCRUMB_CHALK)
 		last_status_message = "Placed Waxed Chalk arrow." if bool(r.get("ok", false)) else "Out of chalk!"
@@ -515,11 +850,11 @@ func _build_layout() -> void:
 	)
 	bottom_bar.add_child(mark_btn)
 
-	scout_btn = _make_button("SCOUT", Vector2(172.0, 6.0), Vector2(42.0, 14.0), _dark_theme)
+	scout_btn = _make_button("SCOUT", Vector2(156.0, 6.0), Vector2(38.0, 14.0), _dark_theme)
 	scout_btn.pressed.connect(func() -> void: open_doorway_scout())
 	bottom_bar.add_child(scout_btn)
 
-	sketch_btn = _make_button("SKETCH", Vector2(216.0, 6.0), Vector2(46.0, 14.0), _dark_theme)
+	sketch_btn = _make_button("SKETCH", Vector2(196.0, 6.0), Vector2(40.0, 14.0), _dark_theme)
 	sketch_btn.pressed.connect(func() -> void:
 		engine.sketch_current_room()
 		last_status_message = "Sketched %s onto parchment." % engine.state.current_room_id
@@ -527,25 +862,35 @@ func _build_layout() -> void:
 	)
 	bottom_bar.add_child(sketch_btn)
 
-	shop_btn = _make_button("FACTOR", Vector2(264.0, 6.0), Vector2(46.0, 14.0), _dark_theme)
+	shop_btn = _make_button("FACTOR", Vector2(238.0, 6.0), Vector2(40.0, 14.0), _dark_theme)
 	shop_btn.pressed.connect(open_shop_alcove)
 	bottom_bar.add_child(shop_btn)
 
-	camp_btn = _make_button("CAMP", Vector2(312.0, 6.0), Vector2(38.0, 14.0), _dark_theme)
+	camp_btn = _make_button("CAMP", Vector2(280.0, 6.0), Vector2(34.0, 14.0), _dark_theme)
 	camp_btn.pressed.connect(func() -> void: open_blackout_camp())
 	bottom_bar.add_child(camp_btn)
 
-	npc_btn = _make_button("NPC", Vector2(352.0, 6.0), Vector2(34.0, 14.0), _dark_theme)
-	npc_btn.pressed.connect(func() -> void: open_npc_encounter("NPC_SLUICE_SCAVENGER"))
+	npc_btn = _make_button("NPC", Vector2(316.0, 6.0), Vector2(30.0, 14.0), _dark_theme)
+	npc_btn.pressed.connect(func() -> void: open_npc_encounter())
 	bottom_bar.add_child(npc_btn)
 
-	bottom_status_label = _make_label("POS:(2,1)", Vector2(390.0, 7.0), Vector2(86.0, 12.0), Color(0.76, 0.78, 0.82, 1.0), _dark_theme)
+	engage_btn = _make_button("FIGHT", Vector2(348.0, 6.0), Vector2(46.0, 14.0), _dark_theme)
+	engage_btn.pressed.connect(_on_engage_context_pressed)
+	bottom_bar.add_child(engage_btn)
+
+	menu_btn = _make_button("MENU", Vector2(396.0, 6.0), Vector2(38.0, 14.0), _dark_theme)
+	menu_btn.pressed.connect(open_run_menu)
+	bottom_bar.add_child(menu_btn)
+
+	bottom_status_label = _make_label("(2,1)", Vector2(436.0, 7.0), Vector2(40.0, 12.0), Color(0.76, 0.78, 0.82, 1.0), _dark_theme)
+	bottom_status_label.add_theme_font_size_override("font_size", 7)
 	bottom_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	bottom_status_label.set_deferred("size", Vector2(86.0, 12.0))
+	bottom_status_label.set_deferred("size", Vector2(40.0, 12.0))
 	bottom_bar.add_child(bottom_status_label)
 
 	# Centered Doorway Scouting Modal (UI_WIREFRAMES.md Section 1)
 	_build_doorway_modal()
+	_build_run_menu_modal()
 
 	# Mounted Overlays
 	camp_overlay = BlackoutCampScene.new()
@@ -565,6 +910,96 @@ func _build_layout() -> void:
 	npc_overlay.z_index = 18
 	npc_overlay.encounter_resolved.connect(_on_npc_encounter_resolved)
 	add_child(npc_overlay)
+
+	combat_overlay = CombatScene.new()
+	combat_overlay.z_index = 22
+	combat_overlay.visible = false
+	combat_overlay.encounter_finished.connect(_on_combat_encounter_finished)
+	add_child(combat_overlay)
+
+	apotheosis_overlay = ApotheosisOverlay.new()
+	apotheosis_overlay.z_index = 24
+	apotheosis_overlay.visible = false
+	apotheosis_overlay.return_to_title_requested.connect(func() -> void: return_to_title_requested.emit())
+	apotheosis_overlay.overlay_closed.connect(refresh_all)
+	add_child(apotheosis_overlay)
+
+
+func _build_run_menu_modal() -> void:
+	run_menu_scrim = ColorRect.new()
+	run_menu_scrim.position = Vector2.ZERO
+	run_menu_scrim.size = VIEWPORT_SIZE
+	run_menu_scrim.color = Color(0.02, 0.02, 0.04, 0.80)
+	run_menu_scrim.z_index = 26
+	run_menu_scrim.visible = false
+	run_menu_scrim.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(run_menu_scrim)
+
+	run_menu_panel = Panel.new()
+	run_menu_panel.position = Vector2(94.0, 38.0)
+	run_menu_panel.size = Vector2(292.0, 194.0)
+	run_menu_panel.z_index = 27
+	run_menu_panel.visible = false
+	run_menu_panel.add_theme_stylebox_override("panel", _flat_box(Color(0.09, 0.10, 0.13, 1.0), Color(0.76, 0.62, 0.32, 1.0), 2))
+	add_child(run_menu_panel)
+
+	var title := _make_label("TAMPION WATCH — RUN MENU", Vector2(10.0, 8.0), Vector2(272.0, 13.0), Color(0.98, 0.86, 0.46, 1.0), _dark_theme)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	run_menu_panel.add_child(title)
+
+	run_menu_info_label = _make_label("", Vector2(10.0, 24.0), Vector2(272.0, 34.0), Color(0.84, 0.86, 0.90, 1.0), _dark_theme)
+	run_menu_info_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	run_menu_info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	run_menu_info_label.add_theme_font_size_override("font_size", 7)
+	run_menu_panel.add_child(run_menu_info_label)
+
+	run_menu_save_btn = _make_button("[ SAVE RUN TO LEDGER ]", Vector2(22.0, 64.0), Vector2(248.0, 18.0), _dark_theme)
+	run_menu_save_btn.pressed.connect(func() -> void: save_current_run())
+	run_menu_panel.add_child(run_menu_save_btn)
+
+	run_menu_load_btn = _make_button("[ RELOAD SAVED RUN ]", Vector2(22.0, 86.0), Vector2(248.0, 18.0), _dark_theme)
+	run_menu_load_btn.pressed.connect(func() -> void: load_saved_run())
+	run_menu_panel.add_child(run_menu_load_btn)
+
+	run_menu_avatar_btn = _make_button("[ CHALLENGE SLUICE GATE AVATAR ]", Vector2(22.0, 108.0), Vector2(248.0, 18.0), _dark_theme)
+	run_menu_avatar_btn.pressed.connect(func() -> void: challenge_next_avatar())
+	run_menu_panel.add_child(run_menu_avatar_btn)
+
+	run_menu_assize_btn = _make_button("[ ENTER GLASS BELFRY ASSIZE ]", Vector2(22.0, 130.0), Vector2(248.0, 18.0), _dark_theme)
+	run_menu_assize_btn.pressed.connect(open_apotheosis_crucible)
+	run_menu_panel.add_child(run_menu_assize_btn)
+
+	run_menu_title_btn = _make_button("[ RETURN TO TITLE ]", Vector2(22.0, 158.0), Vector2(120.0, 18.0), _dark_theme)
+	run_menu_title_btn.pressed.connect(func() -> void:
+		close_run_menu()
+		return_to_title_requested.emit()
+	)
+	run_menu_panel.add_child(run_menu_title_btn)
+
+	run_menu_resume_btn = _make_button("[ RESUME WATCH ]", Vector2(150.0, 158.0), Vector2(120.0, 18.0), _dark_theme)
+	run_menu_resume_btn.pressed.connect(close_run_menu)
+	run_menu_panel.add_child(run_menu_resume_btn)
+
+
+func _refresh_run_menu() -> void:
+	if run_menu_info_label == null or engine == null:
+		return
+	var lead_txt := active_campaign.lead_id if active_campaign != null else "PROTAGONIST"
+	var wt := active_campaign.get_anchor_weight() if active_campaign != null else 0
+	var sh := active_campaign.shattered_anchor_ids.size() if active_campaign != null else 0
+	var avs := active_campaign.defeated_avatar_ids.size() if active_campaign != null else 0
+	var has_sv := SaveManager.has_save(save_path)
+	run_menu_info_label.text = "LEAD: %s | ROOM: %s\nPATROLS LEFT: %d | AVATARS: %d/4 | WT:%d SH:%d\nSAVE SLOT: %s" % [
+		lead_txt,
+		engine.state.current_room_id,
+		engine.state.patrols.size(),
+		avs,
+		wt,
+		sh,
+		"ON DISK" if has_sv else "EMPTY",
+	]
+	if run_menu_load_btn != null:
+		run_menu_load_btn.disabled = not has_sv
 
 
 func _build_doorway_modal() -> void:

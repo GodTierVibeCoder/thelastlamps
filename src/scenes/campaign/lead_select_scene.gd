@@ -10,6 +10,7 @@ extends Control
 signal launch_exploration_requested(campaign: CampaignState)
 signal launch_avatar_boss_requested(campaign: CampaignState, avatar_id: String)
 signal launch_skirmish_requested(campaign: CampaignState)
+signal continue_saved_run_requested(summary: Dictionary)
 
 const VIEWPORT_SIZE := Vector2(480.0, 270.0)
 const LEADS_SHEET_PATH := "res://assets/sprites/tampion_leads_sheet.json"
@@ -22,9 +23,11 @@ var leads_frames: SpriteFrames
 var selected_lead_id: String = "TESSA"
 var selected_avatar_idx: int = 0
 var active_campaign: CampaignState
+var save_path: String = SaveManager.DEFAULT_SAVE_PATH
 
 var _dark_theme: Theme
 var _lead_cards: Dictionary = {} # lead_id -> {panel, btn, sprite, name_lbl, throne_lbl}
+var _motto_lbl: Label
 var _brief_title_lbl: Label
 var _brief_role_lbl: Label
 var _brief_opening_lbl: Label
@@ -33,6 +36,7 @@ var _brief_gear_lbl: Label
 var _brief_stress_lbl: Label
 var _brief_desc_lbl: Label
 
+var _continue_btn: Button
 var _enter_sluices_btn: Button
 var _cycle_avatar_btn: Button
 var _fight_avatar_btn: Button
@@ -48,6 +52,7 @@ func _ready() -> void:
 	_load_lead_sprites()
 	_build_layout()
 	select_lead("TESSA")
+	refresh_continue_button()
 
 
 func _build_theme() -> void:
@@ -80,8 +85,8 @@ func _build_layout() -> void:
 	add_child(hdr)
 	var title_lbl := _make_label(Vector2(8.0, 4.0), Vector2(240.0, 14.0), "THE LAST LAMPS // TAMPION", 9, Color(0.98, 0.86, 0.48, 1.0))
 	hdr.add_child(title_lbl)
-	var motto_lbl := _make_label(Vector2(242.0, 5.0), Vector2(210.0, 12.0), "SIGHT PINS THREATS | SOUND EXPOSES YOU", 7, Color(0.76, 0.82, 0.90, 1.0), HORIZONTAL_ALIGNMENT_RIGHT)
-	hdr.add_child(motto_lbl)
+	_motto_lbl = _make_label(Vector2(226.0, 5.0), Vector2(226.0, 12.0), "SIGHT PINS THREATS | SOUND EXPOSES YOU", 7, Color(0.76, 0.82, 0.90, 1.0), HORIZONTAL_ALIGNMENT_RIGHT)
+	hdr.add_child(_motto_lbl)
 
 	# 5 Playable Lead Portrait Cards (y = 32..106)
 	var card_w := 88.0
@@ -160,22 +165,48 @@ func _build_layout() -> void:
 	_brief_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	brief.add_child(_brief_desc_lbl)
 
-	# Bottom Launch Action Bar (y = 236..264)
-	_enter_sluices_btn = _make_button(Vector2(10.0, 238.0), Vector2(138.0, 24.0), "[ ENTER DRY SLUICES ]", 8)
+	# Bottom Launch Action Bar (y = 238..262, x = 10..470)
+	_continue_btn = _make_button(Vector2(10.0, 238.0), Vector2(96.0, 24.0), "[ NO SAVE ]", 7)
+	_continue_btn.disabled = true
+	_continue_btn.pressed.connect(func() -> void: continue_saved_run())
+	add_child(_continue_btn)
+
+	_enter_sluices_btn = _make_button(Vector2(110.0, 238.0), Vector2(116.0, 24.0), "[ NEW RUN: SLUICES ]", 7)
 	_enter_sluices_btn.pressed.connect(func() -> void: launch_dry_sluices())
 	add_child(_enter_sluices_btn)
 
-	_cycle_avatar_btn = _make_button(Vector2(154.0, 238.0), Vector2(108.0, 24.0), "BOSS: DRY-LID", 7)
+	_cycle_avatar_btn = _make_button(Vector2(230.0, 238.0), Vector2(96.0, 24.0), "BOSS: DRY-LID", 7)
 	_cycle_avatar_btn.pressed.connect(func() -> void: cycle_selected_avatar())
 	add_child(_cycle_avatar_btn)
 
-	_fight_avatar_btn = _make_button(Vector2(268.0, 238.0), Vector2(104.0, 24.0), "[ FIGHT AVATAR ]", 7)
+	_fight_avatar_btn = _make_button(Vector2(330.0, 238.0), Vector2(72.0, 24.0), "[ AVATAR ]", 7)
 	_fight_avatar_btn.pressed.connect(func() -> void: launch_avatar_boss())
 	add_child(_fight_avatar_btn)
 
-	_skirmish_btn = _make_button(Vector2(378.0, 238.0), Vector2(92.0, 24.0), "[ SKIRMISH ]", 7)
+	_skirmish_btn = _make_button(Vector2(406.0, 238.0), Vector2(64.0, 24.0), "[ ARENA ]", 7)
 	_skirmish_btn.pressed.connect(func() -> void: launch_skirmish())
 	add_child(_skirmish_btn)
+
+
+func refresh_continue_button(path_override: String = "") -> bool:
+	var target := path_override if not path_override.is_empty() else save_path
+	if _continue_btn == null:
+		return false
+	if SaveManager.has_save(target):
+		var summ := SaveManager.get_save_summary(target)
+		var lid := String(summ.get("lead_id", "RUN"))
+		var rid := String(summ.get("room_id", "ZONE 0")).replace("ROOM_", "R")
+		var slv := int(summ.get("salvage_count", 0))
+		_continue_btn.disabled = false
+		_continue_btn.text = "[ CONT: %s ]" % lid
+		if _motto_lbl != null:
+			_motto_lbl.text = "SAVED: %s @ %s (SLV:%d)" % [lid, rid.left(14), slv]
+		return true
+	_continue_btn.disabled = true
+	_continue_btn.text = "[ NO SAVE ]"
+	if _motto_lbl != null:
+		_motto_lbl.text = "SIGHT PINS THREATS | SOUND EXPOSES YOU"
+	return false
 
 
 func select_lead(lead_id: String) -> void:
@@ -256,9 +287,33 @@ func launch_dry_sluices() -> ExplorationScene:
 	_clear_mounted_scene()
 	var scene := ExplorationScene.new()
 	add_child(scene)
+	scene.save_path = save_path
 	scene.setup_campaign_session(active_campaign)
+	scene.return_to_title_requested.connect(_on_child_return_to_title)
 	_mounted_child_scene = scene
 	return scene
+
+
+func continue_saved_run(path_override: String = "") -> ExplorationScene:
+	var target := path_override if not path_override.is_empty() else save_path
+	var loaded := SaveManager.load_from_file(target, DataLoader.store, null, EventLog.logger)
+	if not bool(loaded.get("ok", false)):
+		refresh_continue_button(target)
+		return null
+	active_campaign = loaded["campaign"]
+	continue_saved_run_requested.emit(loaded.get("summary", {}))
+	_clear_mounted_scene()
+	var scene := ExplorationScene.new()
+	add_child(scene)
+	scene.setup_loaded_run(loaded, target)
+	scene.return_to_title_requested.connect(_on_child_return_to_title)
+	_mounted_child_scene = scene
+	return scene
+
+
+func _on_child_return_to_title() -> void:
+	_clear_mounted_scene()
+	refresh_continue_button()
 
 
 func launch_avatar_boss(avatar_id_override: String = "") -> CombatScene:
