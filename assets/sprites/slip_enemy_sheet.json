@@ -1,0 +1,76 @@
+{
+  "frames": [
+    {
+      "filename": "slip_0",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 48
+      },
+      "duration": 360,
+      "sourceSize": {
+        "w": 32,
+        "h": 48
+      },
+      "trimmed": false
+    },
+    {
+      "filename": "slip_1",
+      "frame": {
+        "x": 32,
+        "y": 0,
+        "w": 32,
+        "h": 48
+      },
+      "duration": 360,
+      "sourceSize": {
+        "w": 32,
+        "h": 48
+      },
+      "trimmed": false
+    }
+  ],
+  "meta": {
+    "app": "https://www.aseprite.org/",
+    "image": "slip_enemy_sheet.png",
+    "size": {
+      "w": 64,
+      "h": 48
+    },
+    "frameTags": [
+      {
+        "name": "idle",
+        "from": 0,
+        "to": 0,
+        "direction": "forward"
+      },
+      {
+        "name": "alert",
+        "from": 0,
+        "to": 1,
+        "direction": "forward"
+      }
+    ],
+    "slices": [
+      {
+        "name": "reticle_center",
+        "keys": [
+          {
+            "frame": 0,
+            "bounds": {
+              "x": 12,
+              "y": 16,
+              "w": 8,
+              "h": 10
+            },
+            "pivot": {
+              "x": 4,
+              "y": 5
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

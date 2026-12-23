@@ -32,40 +32,43 @@ Triggered when pausing at a closed door to listen or slide a mirror shard undern
 
 ---
 
-## 2. Combat Screen & Gaze Preview Layout (`480x270`)
+## 2. Combat Screen & Over-the-Shoulder Gaze Preview Layout (`480x270`)
+
+Locked visual architecture (**Option A — Fear & Hunger Over-the-Shoulder × Octopath Lantern Lighting**):
+* **Left Stage (`280x236`):** Flooded stone canal corridor seen from behind the party's shoulders, with a hanging brass Exposure lantern at top-center, volumetric lantern Gaze cones, looming front-facing enemies, and foreground party backs that physically turn their heads toward their Gaze target or glance back toward `PROTAGONIST`.
+* **Bottom-Left Bar (`280x34`):** Compact iron control strip (`PROTAG` action, `SILENCE`, `RESET`), deterministic hover/round readout, and diegetic Companion Tells.
+* **Right Physical Codebook (`200x270`):** Zero-scroll aged bone-parchment Probate Index Card pinned by a brass tack, featuring sepia rulings, red ink underlines, crimson wax Ear/Eye seals, smudged graphite pencil fog, purple Bluff Key wax seal, and perforated tear-off Passphrase stubs along the bottom edge.
 
 ```text
-+--------------------------------------------------------------+
-|  [TURN 02]   [EXPOSURE: QUIET / ALERT]          [PASS: III]  | <- 18px Top Strip
 +-----------------------------------+--------------------------+
-|                                   |  6-SLOT CODEBOOK LEDGER  |
-|        COMBAT ARENA               |  (Physical Index Card)   |
-|     (Top-Down / Grid View)        |                          |
-|                                   |  1. HOLD   [SHOUT][SIGN] |
-|   [SLIP_01]       [BELL_EAR_01]   |     Ink: BLK | W: TIGHT  |
-|       ^                           |  2. BREAK  [SHOUT][SIGN] |
-|       | (Solid Gaze Line)         |     Ink: RED | W: BROAD  |
-|   [PROTAG] -----> [COMP_B]        |  3. SHIFT  [SHOUT][SIGN] |
-|                    (Glance Arrow  |  4. TOOL   [SHOUT][SIGN] |
-|                     Hover Preview)|  ----------------------- |
-|                                   |  5. BLUFF KEY  [INVERT]  |
-|   [COMP_A] -----> [SLIP_02]       |  6. PASS STRIP [x][o][o] |
-|                                   |                          |
+| [TURN 01]   (LAMP)   [LAMP:QUIET] |       (BRASS PIN)        |
+|                                   |  6-SLOT CODEBOOK  [CMD]  |
+|  [SLIP_1]   [BELL_1]   [SLIP_2]   |  I.   HOLD  [SHOUT][SIGN]|
+|  (Reticle)  ((Sound))  (DEFOCUS!) |       S:RED_ | [TIGHT]   |
+|     \                    . '      |  II.  BREAK [SHOUT][SIGN]|
+|      \ (Lantern Cone) . ' (Blur)  |       S:BLK  | [TIGHT]   |
+|       \            . '            |  III. SHIFT [SHOUT][SIGN]|
+|  [COMP_A] ==> [PROTAG]   [COMP_B] |  IV.  TOOL  [SHOUT][SIGN]|
+|  (Head Turn + Glance Arrow)       |  ----------------------- |
+|            [LOOK REAR]            |  (WAX) V. BLUFF KEY      |
++-----------------------------------+  --- --- --- --- --- --- |
+| [PROTAG] [SILENCE] [RST] [TELLS]  |  [PASS I][PASS II][ III ]|
+| GLANCE ARROW | DEFOCUS: STALKER_02|  (Perforated Tear Stubs) |
 +-----------------------------------+--------------------------+
-|  [PROTAG ACTIONS] [SILENCE] [VERIFY]   |  [COMPANION TELLS]  | <- 36px Bottom Bar
-+--------------------------------------------------------------+
 ```
 
 ### Key Diegetic Combat Indicators
-* **Solid Sightline Arrow:** Active Gaze lock (keeps Slips pinned; bends 90 degrees on `TILE_MIRROR`).
-* **Pulsing Red Outline on Enemy:** `0` Gaze locks assigned—enemy will trigger `UNWATCHED` at end of round.
-* **Hover Preview — Glance Arrow (`PENCIL_FOG` Shout):** Dotted yellow arrow snapping from ally to `PROTAGONIST`, warning that ally will briefly drop Gaze on their target.
-* **Hover Preview — Delay Tick (`PENCIL_FOG` Sign):** Small hourglass / end-of-round icon next to ally portrait.
-* **Ink Stamps on Ledger:**
-  * `BLACK`: Crisp dark ink (clean).
-  * `RED_UNDERLINE`: Clocked once (1 safe use left).
-  * `BURNED_EAR` / `BURNED_EYE`: Red strike-through + tiny Ear or Eye stamp.
-  * `PENCIL_FOG`: Faint grey text + tiny portrait pins of allies who haven't cleared it.
+* **Watched Slip (`focus_amount = 1.0`) — IN FOCUS:** Crisp nearest-neighbor pixel art bathed in a warm volumetric lantern cone with a brass **Reticle crosshair** locked on torso.
+* **Unwatched Slip (`focus_amount = 0.0`) — DEFOCUSED:** Lantern beam swings away; `optical_defocus.gdshader` blurs the Slip into a dark chromatic double-exposure shadow smear with pulsing crimson corner brackets (remains clickable so Gaze can snap back sharply).
+* **Hover Preview — Glance Arrow (`PENCIL_FOG` Shout):** Foreground ally's back-sprite turns head toward `PROTAGONIST` (`glance_protag`), dotted yellow arrow snaps between shoulders, and any newly exposed Slip live-blurs (`preview_blur = 1.0`).
+* **Hover Preview — Delay Tick (`PENCIL_FOG` Sign):** Amber hourglass icon next to ally while their head and lantern cone stay locked solidly on their target.
+* **Bell-Ear Acoustic Ripples:** Concentric bronze sound waves pulsing around the blind diving-bell (crimson on Interrupt warning; violet on armed Bluff Bait).
+* **Physical Ink & Wax Stamps on Parchment Card:**
+  * `BLACK`: Crisp dark fountain ink.
+  * `RED_UNDERLINE`: Hand-drawn crimson underline beneath the clocked slang callout.
+  * `BURNED_EAR` / `BURNED_EYE`: Crimson strike-through + embossed red wax Ear or Eye seal.
+  * `PENCIL_FOG`: Smudged grey graphite streak + companion monogram pins (`FOG:[A]`).
+  * **Passphrase Stubs:** Perforated paper coupons along bottom edge that physically tear away when consumed.
 
 ---
 

@@ -1,0 +1,76 @@
+{
+  "frames": [
+    {
+      "filename": "bell_ear_0",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 36,
+        "h": 48
+      },
+      "duration": 300,
+      "sourceSize": {
+        "w": 36,
+        "h": 48
+      },
+      "trimmed": false
+    },
+    {
+      "filename": "bell_ear_1",
+      "frame": {
+        "x": 36,
+        "y": 0,
+        "w": 36,
+        "h": 48
+      },
+      "duration": 300,
+      "sourceSize": {
+        "w": 36,
+        "h": 48
+      },
+      "trimmed": false
+    }
+  ],
+  "meta": {
+    "app": "https://www.aseprite.org/",
+    "image": "bell_ear_enemy_sheet.png",
+    "size": {
+      "w": 72,
+      "h": 48
+    },
+    "frameTags": [
+      {
+        "name": "idle",
+        "from": 0,
+        "to": 0,
+        "direction": "forward"
+      },
+      {
+        "name": "clocking",
+        "from": 0,
+        "to": 1,
+        "direction": "forward"
+      }
+    ],
+    "slices": [
+      {
+        "name": "bell_center",
+        "keys": [
+          {
+            "frame": 0,
+            "bounds": {
+              "x": 14,
+              "y": 11,
+              "w": 8,
+              "h": 8
+            },
+            "pivot": {
+              "x": 4,
+              "y": 4
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

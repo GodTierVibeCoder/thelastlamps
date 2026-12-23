@@ -1,0 +1,136 @@
+{
+  "frames": [
+    {
+      "filename": "party_back_0",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 36
+      },
+      "duration": 220,
+      "sourceSize": {
+        "w": 32,
+        "h": 36
+      },
+      "trimmed": false
+    },
+    {
+      "filename": "party_back_1",
+      "frame": {
+        "x": 32,
+        "y": 0,
+        "w": 32,
+        "h": 36
+      },
+      "duration": 220,
+      "sourceSize": {
+        "w": 32,
+        "h": 36
+      },
+      "trimmed": false
+    },
+    {
+      "filename": "party_back_2",
+      "frame": {
+        "x": 64,
+        "y": 0,
+        "w": 32,
+        "h": 36
+      },
+      "duration": 220,
+      "sourceSize": {
+        "w": 32,
+        "h": 36
+      },
+      "trimmed": false
+    },
+    {
+      "filename": "party_back_3",
+      "frame": {
+        "x": 96,
+        "y": 0,
+        "w": 32,
+        "h": 36
+      },
+      "duration": 220,
+      "sourceSize": {
+        "w": 32,
+        "h": 36
+      },
+      "trimmed": false
+    }
+  ],
+  "meta": {
+    "app": "https://www.aseprite.org/",
+    "image": "party_back_sheet.png",
+    "size": {
+      "w": 128,
+      "h": 36
+    },
+    "frameTags": [
+      {
+        "name": "watch_center",
+        "from": 0,
+        "to": 0,
+        "direction": "forward"
+      },
+      {
+        "name": "watch_left",
+        "from": 1,
+        "to": 1,
+        "direction": "forward"
+      },
+      {
+        "name": "watch_right",
+        "from": 2,
+        "to": 2,
+        "direction": "forward"
+      },
+      {
+        "name": "glance_protag",
+        "from": 3,
+        "to": 3,
+        "direction": "forward"
+      }
+    ],
+    "slices": [
+      {
+        "name": "lantern_origin",
+        "keys": [
+          {
+            "frame": 0,
+            "bounds": {
+              "x": 26,
+              "y": 10,
+              "w": 4,
+              "h": 4
+            },
+            "pivot": {
+              "x": 2,
+              "y": 2
+            }
+          }
+        ]
+      },
+      {
+        "name": "eye_origin",
+        "keys": [
+          {
+            "frame": 0,
+            "bounds": {
+              "x": 14,
+              "y": 7,
+              "w": 4,
+              "h": 3
+            },
+            "pivot": {
+              "x": 2,
+              "y": 1
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -144,8 +144,27 @@ func resolve_fake_shout(
 	elif verification_choice == VERIFY_PASSPHRASE and combat_state.codebook.has_unused_passphrase():
 		var slip := combat_state.codebook.consume_passphrase(target_ally.unit_id)
 		consumed_passphrase_id = String(slip.get("id", ""))
-		verified_via = "PASSPHRASE_MATCH"
-		state = STATE_EXPOSED
+		if bool(slip.get("compromised", false)):
+			# Coin Memory fails if a Mimic was secretly trailing the party in that specific room.
+			fooled = true
+			var dropped := combat_state.gaze_graph.drop_gaze(target_ally.unit_id)
+			broke_gaze = not dropped.is_empty()
+			dropped_gaze_target = dropped[0] if not dropped.is_empty() else ""
+			target_ally.add_doubt_state("MANDATORY_VERIFICATION")
+			verified_via = "PASSPHRASE_COMPROMISED_BY_TRAILING_MIMIC"
+			if event_logger != null:
+				event_logger.record_friction(
+					target_ally.unit_id,
+					"COMPROMISED_COIN_MEMORY_PASSPHRASE",
+					{
+						"mimic_id": mimic.unit_id,
+						"passphrase_id": consumed_passphrase_id,
+						"source_event_id": String(slip.get("source_event_id", "")),
+					}
+				)
+		else:
+			verified_via = "PASSPHRASE_MATCH"
+			state = STATE_EXPOSED
 		if event_logger != null:
 			event_logger.record(
 				EventLogger.EVT_PASSPHRASE_USED,
@@ -153,6 +172,7 @@ func resolve_fake_shout(
 				{
 					"passphrase_id": consumed_passphrase_id,
 					"mimic_id": mimic.unit_id,
+					"compromised": bool(slip.get("compromised", false)),
 					"context": "MIMIC_VOICE_VERIFICATION",
 				}
 			)
