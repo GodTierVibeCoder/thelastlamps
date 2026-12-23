@@ -1,0 +1,92 @@
+extends Node
+## Godot Autoload wrapper around pure headless GameData.
+## Automatically loads /data/*.json when entering the SceneTree.
+
+var store: GameData = GameData.new()
+
+
+func _ready() -> void:
+	ensure_loaded()
+
+
+func ensure_loaded() -> bool:
+	if not store.is_loaded:
+		return store.load_all()
+	return true
+
+
+func reload(dir_path: String = GameData.DEFAULT_DATA_DIR) -> bool:
+	return store.load_all(dir_path)
+
+
+func is_loaded() -> bool:
+	return store.is_loaded
+
+
+func get_load_errors() -> Array[String]:
+	return store.load_errors.duplicate()
+
+
+func get_playable_lead(unit_id: String) -> Dictionary:
+	ensure_loaded()
+	return store.get_playable_lead(unit_id)
+
+
+func get_side_companion(unit_id: String) -> Dictionary:
+	ensure_loaded()
+	return store.get_side_companion(unit_id)
+
+
+func get_companion(unit_id: String) -> Dictionary:
+	ensure_loaded()
+	return store.get_companion(unit_id)
+
+
+func get_dialect_deck(deck_id: String) -> Dictionary:
+	ensure_loaded()
+	return store.get_dialect_deck(deck_id)
+
+
+func get_enemy_archetype(enemy_id: String) -> Dictionary:
+	ensure_loaded()
+	return store.get_enemy_archetype(enemy_id)
+
+
+func get_enemy_by_archetype_type(archetype: String) -> Dictionary:
+	ensure_loaded()
+	return store.get_enemy_by_archetype_type(archetype)
+
+
+func get_rival_avatar(enemy_id: String) -> Dictionary:
+	ensure_loaded()
+	return store.get_rival_avatar(enemy_id)
+
+
+func get_enemy(enemy_id: String) -> Dictionary:
+	ensure_loaded()
+	return store.get_enemy(enemy_id)
+
+
+func get_item(item_id: String) -> Dictionary:
+	ensure_loaded()
+	return store.get_item(item_id)
+
+
+func get_shop_config() -> Dictionary:
+	ensure_loaded()
+	return store.get_shop_config()
+
+
+func get_shop_tier(tier_number: int) -> Dictionary:
+	ensure_loaded()
+	return store.get_shop_tier(tier_number)
+
+
+func get_district_wager(wager_id: String) -> Dictionary:
+	ensure_loaded()
+	return store.get_district_wager(wager_id)
+
+
+func validate_cross_references() -> Array[String]:
+	ensure_loaded()
+	return store.validate_cross_references()
