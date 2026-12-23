@@ -1,0 +1,236 @@
+{
+  "__header__": {
+    "fileType": "LDtk Project JSON",
+    "app": "LDtk",
+    "doc": "https://ldtk.io/json",
+    "schema": "https://ldtk.io/files/JSON_SCHEMA.json",
+    "appAuthor": "Sebastien 'deepnight' Benard",
+    "appVersion": "1.5.3"
+  },
+  "iid": "a7a00001-0000-4000-8000-000000000001",
+  "jsonVersion": "1.5.3",
+  "appBuildId": 473703,
+  "nextUid": 100,
+  "identifierStyle": "Capitalize",
+  "worldLayout": "Free",
+  "worldGridWidth": 256,
+  "worldGridHeight": 256,
+  "defaultLevelWidth": 160,
+  "defaultLevelHeight": 128,
+  "defaultPivotX": 0,
+  "defaultPivotY": 0,
+  "defaultGridSize": 16,
+  "bgColor": "#14161c",
+  "defaultLevelBgColor": "#1b1e26",
+  "minifyJson": false,
+  "externalLevels": false,
+  "exportTiled": false,
+  "simplifiedExport": false,
+  "defs": {
+    "layers": [
+      {
+        "__type": "IntGrid",
+        "identifier": "SensoryGrid",
+        "type": "IntGrid",
+        "uid": 1,
+        "gridSize": 16,
+        "intGridValues": [
+          { "value": 1, "identifier": "TILE_WALL", "color": "#2b2f3a" },
+          { "value": 2, "identifier": "TILE_FLOOR", "color": "#4f5666" },
+          { "value": 3, "identifier": "TILE_FOG", "color": "#8b9bb4" },
+          { "value": 4, "identifier": "TILE_WATER", "color": "#2f6b8c" },
+          { "value": 5, "identifier": "TILE_TUBE_LINK", "color": "#b88642" },
+          { "value": 6, "identifier": "TILE_DAMP_WALL", "color": "#384c47" },
+          { "value": 7, "identifier": "TILE_BEAM_SWEEP", "color": "#e8d26b" },
+          { "value": 8, "identifier": "TILE_MIRROR", "color": "#7ce8ff" },
+          { "value": 9, "identifier": "TILE_DOOR", "color": "#9a6b49" }
+        ]
+      },
+      {
+        "__type": "Entities",
+        "identifier": "Entities",
+        "type": "Entities",
+        "uid": 2,
+        "gridSize": 16
+      }
+    ],
+    "entities": [
+      { "identifier": "PlayerSpawn", "uid": 10, "width": 16, "height": 16, "color": "#5ac54f" },
+      { "identifier": "Doorway", "uid": 11, "width": 16, "height": 16, "color": "#d48c46" },
+      { "identifier": "ScavengeNode", "uid": 12, "width": 16, "height": 16, "color": "#e5c158" },
+      { "identifier": "CampSpot", "uid": 13, "width": 16, "height": 16, "color": "#6b8fe6" },
+      { "identifier": "SpeculatorAlcove", "uid": 14, "width": 16, "height": 16, "color": "#b46be6" },
+      { "identifier": "EnemyPatrol", "uid": 15, "width": 16, "height": 16, "color": "#d94c4c" }
+    ],
+    "tilesets": [],
+    "enums": [],
+    "externalEnums": [],
+    "levelFields": [
+      { "identifier": "room_id", "uid": 20, "__type": "String" },
+      { "identifier": "district_id", "uid": 21, "__type": "String" }
+    ]
+  },
+  "levels": [
+    {
+      "identifier": "Room_01_Lock_Gate",
+      "iid": "b7b00001-0000-4000-8000-000000000001",
+      "uid": 1001,
+      "worldX": 0,
+      "worldY": 0,
+      "worldDepth": 0,
+      "pxWid": 160,
+      "pxHei": 128,
+      "__neighbours": [
+        { "levelIid": "b7b00002-0000-4000-8000-000000000002", "dir": "e" }
+      ],
+      "fieldInstances": [
+        { "__identifier": "room_id", "__type": "String", "__value": "ROOM_01_LOCK_GATE" },
+        { "__identifier": "district_id", "__type": "String", "__value": "ZONE_0_DRY_SLUICES" }
+      ],
+      "layerInstances": [
+        {
+          "__identifier": "SensoryGrid",
+          "__type": "IntGrid",
+          "__cWid": 10,
+          "__cHei": 8,
+          "__gridSize": 16,
+          "intGridCsv": [
+            1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+            1, 2, 2, 2, 1, 2, 2, 8, 2, 1,
+            1, 2, 2, 2, 1, 2, 2, 2, 2, 1,
+            1, 2, 3, 2, 2, 2, 2, 2, 2, 9,
+            1, 2, 3, 2, 2, 2, 4, 4, 2, 1,
+            1, 2, 2, 2, 1, 2, 2, 2, 2, 1,
+            1, 2, 2, 2, 1, 2, 5, 2, 2, 1,
+            1, 6, 6, 1, 1, 1, 1, 1, 1, 1
+          ]
+        },
+        {
+          "__identifier": "Entities",
+          "__type": "Entities",
+          "__cWid": 10,
+          "__cHei": 8,
+          "__gridSize": 16,
+          "entityInstances": [
+            {
+              "__identifier": "PlayerSpawn",
+              "iid": "e001",
+              "__grid": [2, 1],
+              "px": [32, 16],
+              "width": 16,
+              "height": 16,
+              "fieldInstances": [
+                { "__identifier": "spawn_id", "__type": "String", "__value": "SPAWN_NORTH_GATE" }
+              ]
+            },
+            {
+              "__identifier": "Doorway",
+              "iid": "e002",
+              "__grid": [9, 3],
+              "px": [144, 48],
+              "width": 16,
+              "height": 16,
+              "fieldInstances": [
+                { "__identifier": "door_id", "__type": "String", "__value": "DOOR_EAST_LOCK_WALK" },
+                { "__identifier": "target_room_id", "__type": "String", "__value": "ROOM_02_EAST_SLUICE" },
+                { "__identifier": "audio_cue_id", "__type": "String", "__value": "CUE_BRONZE_SCRAPING" },
+                { "__identifier": "visual_cue_id", "__type": "String", "__value": "CUE_BACKWARDS_CHALK" }
+              ]
+            },
+            {
+              "__identifier": "ScavengeNode",
+              "iid": "e003",
+              "__grid": [5, 1],
+              "px": [80, 16],
+              "width": 16,
+              "height": 16,
+              "fieldInstances": [
+                { "__identifier": "node_id", "__type": "String", "__value": "BLIND_TOUCH_CRATE_01" },
+                { "__identifier": "trap_dc", "__type": "Int", "__value": 14 }
+              ]
+            },
+            {
+              "__identifier": "EnemyPatrol",
+              "iid": "e004",
+              "__grid": [7, 5],
+              "px": [112, 80],
+              "width": 16,
+              "height": 16,
+              "fieldInstances": [
+                { "__identifier": "archetype", "__type": "String", "__value": "SIGHT_SENSITIVE" },
+                { "__identifier": "enemy_id", "__type": "String", "__value": "SLIP_STALKER" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "identifier": "Room_02_East_Sluice",
+      "iid": "b7b00002-0000-4000-8000-000000000002",
+      "uid": 1002,
+      "worldX": 160,
+      "worldY": 0,
+      "worldDepth": 0,
+      "pxWid": 160,
+      "pxHei": 128,
+      "__neighbours": [
+        { "levelIid": "b7b00001-0000-4000-8000-000000000001", "dir": "w" }
+      ],
+      "fieldInstances": [
+        { "__identifier": "room_id", "__type": "String", "__value": "ROOM_02_EAST_SLUICE" },
+        { "__identifier": "district_id", "__type": "String", "__value": "ZONE_0_DRY_SLUICES" }
+      ],
+      "layerInstances": [
+        {
+          "__identifier": "SensoryGrid",
+          "__type": "IntGrid",
+          "__cWid": 10,
+          "__cHei": 8,
+          "__gridSize": 16,
+          "intGridCsv": [
+            1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+            1, 2, 2, 7, 7, 2, 2, 2, 2, 1,
+            1, 2, 2, 7, 7, 2, 2, 2, 2, 1,
+            9, 2, 2, 2, 2, 2, 2, 2, 2, 1,
+            1, 2, 4, 4, 4, 2, 2, 2, 2, 1,
+            1, 2, 2, 2, 2, 2, 2, 2, 2, 1,
+            1, 2, 5, 2, 2, 2, 2, 2, 2, 1,
+            1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+          ]
+        },
+        {
+          "__identifier": "Entities",
+          "__type": "Entities",
+          "__cWid": 10,
+          "__cHei": 8,
+          "__gridSize": 16,
+          "entityInstances": [
+            {
+              "__identifier": "SpeculatorAlcove",
+              "iid": "e005",
+              "__grid": [8, 1],
+              "px": [128, 16],
+              "width": 16,
+              "height": 16,
+              "fieldInstances": [
+                { "__identifier": "vendor_id", "__type": "String", "__value": "THE_FACTOR" }
+              ]
+            },
+            {
+              "__identifier": "CampSpot",
+              "iid": "e006",
+              "__grid": [8, 6],
+              "px": [128, 96],
+              "width": 16,
+              "height": 16,
+              "fieldInstances": [
+                { "__identifier": "camp_id", "__type": "String", "__value": "LOCK_KEEPERS_BOOTH" }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
