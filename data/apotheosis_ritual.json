@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0.0",
+  "ritual_title": "Hijacking The Unclaimed Assize",
+  "location_district_id": "ZONE_4_GLASS_BELFRY",
+  "anchor_weight_required": 2,
+  "required_liturgy_slots": [
+    "HOLD",
+    "BREAK",
+    "SHIFT",
+    "TOOL"
+  ],
+  "burned_pillar_bypass_dc": 14,
+  "naming_turn_base_dc": 18,
+  "per_surviving_avatar_dc_penalty": 2,
+  "quiet_abort_shattered_anchors_required": 2,
+  "endings": {
+    "STANDARD_ASCENSION": {
+      "title": "THE NEW WITNESS",
+      "subtitle": "Claimed Throne of Tampion",
+      "requirements_summary": "Carry >=2 Ritual Anchors, overwrite all 4 Altar Pillars, stand inside the Witness Beam with living allies locking Gaze on you, and pass the Naming Turn d20 shouting your True Name.",
+      "epilogue": "For one breathless turn you break every OpSec vow that kept you alive. Your squad pins you in solid mortal Gaze inside the sodium beam, and your True Name rings unmuted off the glass spire. The dead machinery locks—weight, liturgy, witnesses—and Tampion's locks groan open under a new axiom."
+    },
+    "FIFTH_THRONE_THE_TARE": {
+      "title": "THE FIFTH THRONE: THE TARE",
+      "subtitle": "The Uncounted Weight",
+      "requirements_summary": "Joram Dredge only: >=2 Anchor Weight (starts with 1), all 4 Altar Pillars overwritten, 0 Passphrases remaining, 0 Mimic voice samples, and all living allies turning away (0 Gaze on Joram) for 1 silent round.",
+      "epilogue": "Every passphrase torn to ash. Every voice sample purged. Your squad turns their backs into the dark so not a single mortal eye pins your coat. You jam the empty crate onto the Assize scale—and the dead machinery stamps a Fifth Throne: the right to exist unobserved, unnamed, unaudited, and un-stitched."
+    },
+    "QUIET_ABORT": {
+      "title": "THE QUIET ABORT",
+      "subtitle": "Mortal Locks Blown Open",
+      "requirements_summary": "Shatter >=2 outer Ritual Anchors, reach the Belfry Crucible, and shatter The Unblinking Shutter instead of ascending.",
+      "epilogue": "No new god climbs the Glass Belfry tonight. You drive iron straight through The Unblinking Shutter; the sodium furnace collapses in dark rain, the dead machinery stalls, and all twelve flood-locks blow wide to the river. You walk out of Tampion bruised, unnamed, and wholly mortal."
+    }
+  }
+}

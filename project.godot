@@ -12,7 +12,7 @@ config_version=5
 
 config/name="The Last Lamps"
 config/description="Tactical turn-based dark JRPG built on information warfare, OpSec, and sensory discipline."
-run/main_scene="res://src/scenes/combat/combat_scene.tscn"
+run/main_scene="res://src/scenes/campaign/lead_select_scene.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
 [autoload]

@@ -107,6 +107,41 @@ func get_forgery_anomaly_text(anomaly_code: String) -> String:
 	return store.get_forgery_anomaly_text(anomaly_code)
 
 
+func get_district(district_id: String) -> Dictionary:
+	ensure_loaded()
+	return store.get_district(district_id)
+
+
+func get_all_district_ids() -> Array[String]:
+	ensure_loaded()
+	return store.get_all_district_ids()
+
+
+func get_opening(lead_id: String) -> Dictionary:
+	ensure_loaded()
+	return store.get_opening(lead_id)
+
+
+func get_ritual_anchor(anchor_id: String) -> Dictionary:
+	ensure_loaded()
+	return store.get_ritual_anchor(anchor_id)
+
+
+func get_npc_encounter(encounter_id: String) -> Dictionary:
+	ensure_loaded()
+	return store.get_npc_encounter(encounter_id)
+
+
+func get_all_npc_encounter_ids() -> Array[String]:
+	ensure_loaded()
+	return store.get_all_npc_encounter_ids()
+
+
+func get_apotheosis_config() -> Dictionary:
+	ensure_loaded()
+	return store.get_apotheosis_config()
+
+
 func validate_cross_references() -> Array[String]:
 	ensure_loaded()
 	return store.validate_cross_references()

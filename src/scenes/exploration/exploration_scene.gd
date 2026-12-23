@@ -41,6 +41,7 @@ var scout_btn: Button
 var sketch_btn: Button
 var shop_btn: Button
 var camp_btn: Button
+var npc_btn: Button
 var bottom_status_label: Label
 
 # Doorway Scouting Modal (UI_WIREFRAMES.md Section 1)
@@ -60,10 +61,12 @@ var pre_breach_flash_sign: bool = false
 var _pending_blind_touch_node_id: String = ""
 var last_status_message: String = "WASD/Arrows to move. Press SCOUT near doors or TOUCH near crates."
 
-# Mounted overlays
+# Mounted overlays & campaign state
+var active_campaign: CampaignState
 var camp_overlay: BlackoutCampScene
 var shop_overlay: SpeculatorShopOverlay
 var roll_tray_overlay: RollTrayOverlay
+var npc_overlay: NpcEncounterOverlay
 
 
 func _ready() -> void:
@@ -75,7 +78,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if roll_tray_overlay.visible or shop_overlay.visible or camp_overlay.visible or doorway_modal.visible:
+	if roll_tray_overlay.visible or shop_overlay.visible or camp_overlay.visible or doorway_modal.visible or (npc_overlay != null and npc_overlay.visible):
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
@@ -108,6 +111,8 @@ func setup_floor_session(map_path: String = DEFAULT_MAP_PATH) -> void:
 	engine = ExplorationEngine.new(ldtk_map, exp_state, DataLoader.store, EventLog.logger, D20Resolver.new(404))
 	shop = SpeculatorShop.new(DataLoader.store)
 	codebook = CodebookLedger.new(DataLoader.get_dialect_deck("BENCH_MARK_CANT"), "PROTAGONIST", 3)
+	active_campaign = CampaignState.new(DataLoader.store, EventLog.logger)
+	active_campaign.start_new_run("TESSA", "CLARA")
 
 	active_scout_door_id = ""
 	_pending_blind_touch_node_id = ""
@@ -116,7 +121,70 @@ func setup_floor_session(map_path: String = DEFAULT_MAP_PATH) -> void:
 	camp_overlay.visible = false
 	shop_overlay.visible = false
 	roll_tray_overlay.visible = false
+	if npc_overlay != null:
+		npc_overlay.visible = false
 	last_status_message = "Zone 0: North Lock-Gate. Scout doors or scavenge crates."
+	refresh_all()
+
+
+func setup_campaign_session(campaign: CampaignState, map_path: String = DEFAULT_MAP_PATH) -> void:
+	if campaign == null:
+		setup_floor_session(map_path)
+		return
+	DataLoader.ensure_loaded()
+	active_campaign = campaign
+	ldtk_map = LdtkMap.new()
+	ldtk_map.load_from_file(map_path)
+
+	var exp_state := campaign.build_exploration_state()
+	engine = ExplorationEngine.new(ldtk_map, exp_state, DataLoader.store, campaign.event_logger, D20Resolver.new(404))
+	shop = campaign.shop
+	codebook = campaign.codebook
+
+	active_scout_door_id = ""
+	_pending_blind_touch_node_id = ""
+	doorway_modal_scrim.visible = false
+	doorway_modal.visible = false
+	camp_overlay.visible = false
+	shop_overlay.visible = false
+	roll_tray_overlay.visible = false
+	if npc_overlay != null:
+		npc_overlay.visible = false
+	var lead_prof := DataLoader.get_playable_lead(campaign.lead_id)
+	var opening := DataLoader.get_opening(campaign.lead_id)
+	last_status_message = "%s: \"%s\" (%s)." % [
+		String(lead_prof.get("display_name", campaign.lead_id)),
+		String(opening.get("opening_title", "Dry Sluices")),
+		String(opening.get("spawn_label", "Lock-Gate")),
+	]
+	refresh_all()
+
+
+func open_npc_encounter(encounter_id: String = "NPC_SLUICE_SCAVENGER") -> bool:
+	if npc_overlay == null:
+		return false
+	if active_campaign == null:
+		active_campaign = CampaignState.new(DataLoader.store, EventLog.logger)
+		active_campaign.start_new_run("TESSA", "CLARA")
+	return npc_overlay.open_encounter(encounter_id, active_campaign)
+
+
+func _on_npc_encounter_resolved(res: Dictionary) -> void:
+	if engine != null and active_campaign != null:
+		engine.state.salvage_count = active_campaign.salvage_count
+		engine.state.room_exposure = active_campaign.room_exposure
+		for flag in active_campaign.sold_intel_flags:
+			engine.state.record_rumor_intel(flag, "NPC_ENCOUNTER")
+		engine.state.known_mortal_names = active_campaign.known_mortal_names.duplicate()
+	var eff: Dictionary = res.get("applied_effects", {})
+	if not String(eff.get("recruited_companion_id", "")).is_empty():
+		last_status_message = "Recruited %s into your Tampion watch!" % String(eff["recruited_companion_id"])
+	elif not String(eff.get("revealed_mortal_name", "")).is_empty():
+		last_status_message = "Learned Mortal True Name for %s!" % String(eff["revealed_mortal_name"])
+	elif not eff.get("leaked_names", []).is_empty():
+		last_status_message = "WARNING: Party name leaked into Tampion's rumor graph!"
+	else:
+		last_status_message = "NPC exchange closed cleanly."
 	refresh_all()
 
 
@@ -427,19 +495,19 @@ func _build_layout() -> void:
 	bottom_bar.add_theme_stylebox_override("panel", _flat_box(Color(0.09, 0.09, 0.11, 1.0), Color(0.32, 0.28, 0.20, 1.0)))
 	add_child(bottom_bar)
 
-	lamp_btn = _make_button("LAMP", Vector2(4.0, 6.0), Vector2(42.0, 14.0), _dark_theme)
+	lamp_btn = _make_button("LAMP", Vector2(4.0, 6.0), Vector2(38.0, 14.0), _dark_theme)
 	lamp_btn.pressed.connect(func() -> void: trigger_scavenge(ExplorationEngine.SCAVENGE_LAMP_SWEEP))
 	bottom_bar.add_child(lamp_btn)
 
-	probe_btn = _make_button("PROBE", Vector2(49.0, 6.0), Vector2(46.0, 14.0), _dark_theme)
+	probe_btn = _make_button("PROBE", Vector2(44.0, 6.0), Vector2(42.0, 14.0), _dark_theme)
 	probe_btn.pressed.connect(func() -> void: trigger_scavenge(ExplorationEngine.SCAVENGE_PROBE_AND_TAP))
 	bottom_bar.add_child(probe_btn)
 
-	touch_btn = _make_button("TOUCH", Vector2(98.0, 6.0), Vector2(46.0, 14.0), _dark_theme)
+	touch_btn = _make_button("TOUCH", Vector2(88.0, 6.0), Vector2(42.0, 14.0), _dark_theme)
 	touch_btn.pressed.connect(func() -> void: trigger_scavenge(ExplorationEngine.SCAVENGE_BLIND_TOUCH))
 	bottom_bar.add_child(touch_btn)
 
-	mark_btn = _make_button("MARK", Vector2(147.0, 6.0), Vector2(42.0, 14.0), _dark_theme)
+	mark_btn = _make_button("MARK", Vector2(132.0, 6.0), Vector2(38.0, 14.0), _dark_theme)
 	mark_btn.pressed.connect(func() -> void:
 		var r := engine.place_breadcrumb(ExplorationEngine.BREADCRUMB_CHALK)
 		last_status_message = "Placed Waxed Chalk arrow." if bool(r.get("ok", false)) else "Out of chalk!"
@@ -447,11 +515,11 @@ func _build_layout() -> void:
 	)
 	bottom_bar.add_child(mark_btn)
 
-	scout_btn = _make_button("SCOUT", Vector2(192.0, 6.0), Vector2(46.0, 14.0), _dark_theme)
+	scout_btn = _make_button("SCOUT", Vector2(172.0, 6.0), Vector2(42.0, 14.0), _dark_theme)
 	scout_btn.pressed.connect(func() -> void: open_doorway_scout())
 	bottom_bar.add_child(scout_btn)
 
-	sketch_btn = _make_button("SKETCH", Vector2(241.0, 6.0), Vector2(50.0, 14.0), _dark_theme)
+	sketch_btn = _make_button("SKETCH", Vector2(216.0, 6.0), Vector2(46.0, 14.0), _dark_theme)
 	sketch_btn.pressed.connect(func() -> void:
 		engine.sketch_current_room()
 		last_status_message = "Sketched %s onto parchment." % engine.state.current_room_id
@@ -459,16 +527,21 @@ func _build_layout() -> void:
 	)
 	bottom_bar.add_child(sketch_btn)
 
-	shop_btn = _make_button("FACTOR", Vector2(294.0, 6.0), Vector2(52.0, 14.0), _dark_theme)
+	shop_btn = _make_button("FACTOR", Vector2(264.0, 6.0), Vector2(46.0, 14.0), _dark_theme)
 	shop_btn.pressed.connect(open_shop_alcove)
 	bottom_bar.add_child(shop_btn)
 
-	camp_btn = _make_button("CAMP", Vector2(349.0, 6.0), Vector2(44.0, 14.0), _dark_theme)
+	camp_btn = _make_button("CAMP", Vector2(312.0, 6.0), Vector2(38.0, 14.0), _dark_theme)
 	camp_btn.pressed.connect(func() -> void: open_blackout_camp())
 	bottom_bar.add_child(camp_btn)
 
-	bottom_status_label = _make_label("POS:(2,1)", Vector2(396.0, 7.0), Vector2(80.0, 12.0), Color(0.76, 0.78, 0.82, 1.0), _dark_theme)
+	npc_btn = _make_button("NPC", Vector2(352.0, 6.0), Vector2(34.0, 14.0), _dark_theme)
+	npc_btn.pressed.connect(func() -> void: open_npc_encounter("NPC_SLUICE_SCAVENGER"))
+	bottom_bar.add_child(npc_btn)
+
+	bottom_status_label = _make_label("POS:(2,1)", Vector2(390.0, 7.0), Vector2(86.0, 12.0), Color(0.76, 0.78, 0.82, 1.0), _dark_theme)
 	bottom_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	bottom_status_label.set_deferred("size", Vector2(86.0, 12.0))
 	bottom_bar.add_child(bottom_status_label)
 
 	# Centered Doorway Scouting Modal (UI_WIREFRAMES.md Section 1)
@@ -487,6 +560,11 @@ func _build_layout() -> void:
 	shop_overlay.closed.connect(refresh_all)
 	shop_overlay.item_purchased.connect(func(_r: Dictionary) -> void: refresh_all())
 	add_child(shop_overlay)
+
+	npc_overlay = NpcEncounterOverlay.new()
+	npc_overlay.z_index = 18
+	npc_overlay.encounter_resolved.connect(_on_npc_encounter_resolved)
+	add_child(npc_overlay)
 
 
 func _build_doorway_modal() -> void:

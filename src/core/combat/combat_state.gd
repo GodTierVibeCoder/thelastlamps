@@ -19,6 +19,13 @@ var floor_knowledge: Dictionary = {
 
 var active_bluff_flags: Dictionary = {} # unit_id -> {"invert_next_shout": bool, "setup_turn": int}
 var prior_sign_allies: Dictionary = {} # ally_id -> bool (tracks whether ally received a Hand Sign in current room)
+var shadow_pocket_turns: int = 0
+var flare_pinned_turns: int = 0
+var active_buffs: Dictionary = {} # buff_id -> int turns remaining
+var combat_inventory: Dictionary = {} # item_id -> int count (-1 = reusable)
+var known_mortal_names: Array[String] = [] # avatar_ids whose Mortal True Name is known
+var veda_cook_used_this_fight: bool = false
+var veda_favor_tallies: int = 0
 
 var gaze_graph: GazeGraph = GazeGraph.new()
 var codebook: CodebookLedger = CodebookLedger.new()
@@ -27,6 +34,41 @@ var psychology: PsychologyEngine = PsychologyEngine.new()
 var units: Dictionary = {} # unit_id -> CombatUnit
 var party_order: Array[String] = []
 var enemy_order: Array[String] = []
+
+
+func has_active_buff(buff_id: String) -> bool:
+	return int(active_buffs.get(buff_id, 0)) > 0
+
+
+func set_active_buff(buff_id: String, turns: int) -> void:
+	active_buffs[buff_id] = maxi(int(active_buffs.get(buff_id, 0)), turns)
+
+
+func add_combat_item(item_id: String, qty: int = 1) -> void:
+	if qty < 0:
+		combat_inventory[item_id] = -1
+		return
+	if int(combat_inventory.get(item_id, 0)) < 0:
+		return
+	combat_inventory[item_id] = int(combat_inventory.get(item_id, 0)) + qty
+
+
+func consume_combat_item(item_id: String) -> bool:
+	var cur := int(combat_inventory.get(item_id, 0))
+	if cur == 0:
+		return false
+	if cur > 0:
+		combat_inventory[item_id] = cur - 1
+	return true
+
+
+func knows_mortal_name(avatar_id: String) -> bool:
+	return known_mortal_names.has(avatar_id)
+
+
+func learn_mortal_name(avatar_id: String) -> void:
+	if not avatar_id.is_empty() and not known_mortal_names.has(avatar_id):
+		known_mortal_names.append(avatar_id)
 
 
 func add_unit(unit: CombatUnit) -> void:

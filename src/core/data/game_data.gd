@@ -12,6 +12,9 @@ const FILE_ENEMIES := "enemies.json"
 const FILE_ITEMS := "items_sensory.json"
 const FILE_SHOP_STOCK := "shop_stock.json"
 const FILE_EXPLORATION_CUES := "exploration_cues.json"
+const FILE_DISTRICTS := "districts.json"
+const FILE_NPC_ENCOUNTERS := "npc_encounters.json"
+const FILE_APOTHEOSIS := "apotheosis_ritual.json"
 
 var data_dir: String = DEFAULT_DATA_DIR
 var is_loaded: bool = false
@@ -27,6 +30,12 @@ var _rival_avatars: Dictionary = {}
 var _items: Dictionary = {}
 var _shop_config: Dictionary = {}
 var _exploration_cues: Dictionary = {}
+var _districts_config: Dictionary = {}
+var _districts: Dictionary = {}
+var _openings: Dictionary = {}
+var _ritual_anchors: Dictionary = {}
+var _npc_encounters: Dictionary = {}
+var _apotheosis_config: Dictionary = {}
 
 
 func load_all(dir_path: String = DEFAULT_DATA_DIR) -> bool:
@@ -40,6 +49,9 @@ func load_all(dir_path: String = DEFAULT_DATA_DIR) -> bool:
 	ok = _load_items() and ok
 	ok = _load_shop_stock() and ok
 	ok = _load_exploration_cues() and ok
+	ok = _load_districts() and ok
+	ok = _load_npc_encounters() and ok
+	ok = _load_apotheosis() and ok
 
 	is_loaded = ok and load_errors.is_empty()
 	return is_loaded
@@ -62,6 +74,12 @@ func _reset() -> void:
 	_items.clear()
 	_shop_config.clear()
 	_exploration_cues.clear()
+	_districts_config.clear()
+	_districts.clear()
+	_openings.clear()
+	_ritual_anchors.clear()
+	_npc_encounters.clear()
+	_apotheosis_config.clear()
 
 
 func _read_json_file(filename: String) -> Dictionary:
@@ -207,6 +225,56 @@ func _load_exploration_cues() -> bool:
 	if parsed.is_empty():
 		return false
 	_exploration_cues = parsed.duplicate(true)
+	return true
+
+
+func _load_districts() -> bool:
+	var full_path := data_dir.path_join(FILE_DISTRICTS)
+	if not FileAccess.file_exists(full_path):
+		return true
+	var parsed := _read_json_file(FILE_DISTRICTS)
+	if parsed.is_empty():
+		return false
+	if not parsed.has("districts") or typeof(parsed["districts"]) != TYPE_ARRAY:
+		load_errors.append("%s missing districts array" % FILE_DISTRICTS)
+		return false
+	_districts_config = parsed.duplicate(true)
+	for entry in parsed["districts"]:
+		if typeof(entry) == TYPE_DICTIONARY and entry.has("district_id"):
+			_districts[String(entry["district_id"])] = entry.duplicate(true)
+	var openings: Variant = parsed.get("openings", {})
+	if typeof(openings) == TYPE_DICTIONARY:
+		_openings = openings.duplicate(true)
+	var anchors: Variant = parsed.get("ritual_anchors", {})
+	if typeof(anchors) == TYPE_DICTIONARY:
+		_ritual_anchors = anchors.duplicate(true)
+	return not _districts.is_empty()
+
+
+func _load_npc_encounters() -> bool:
+	var full_path := data_dir.path_join(FILE_NPC_ENCOUNTERS)
+	if not FileAccess.file_exists(full_path):
+		return true
+	var parsed := _read_json_file(FILE_NPC_ENCOUNTERS)
+	if parsed.is_empty():
+		return false
+	if not parsed.has("encounters") or typeof(parsed["encounters"]) != TYPE_ARRAY:
+		load_errors.append("%s missing encounters array" % FILE_NPC_ENCOUNTERS)
+		return false
+	for entry in parsed["encounters"]:
+		if typeof(entry) == TYPE_DICTIONARY and entry.has("encounter_id"):
+			_npc_encounters[String(entry["encounter_id"])] = entry.duplicate(true)
+	return not _npc_encounters.is_empty()
+
+
+func _load_apotheosis() -> bool:
+	var full_path := data_dir.path_join(FILE_APOTHEOSIS)
+	if not FileAccess.file_exists(full_path):
+		return true
+	var parsed := _read_json_file(FILE_APOTHEOSIS)
+	if parsed.is_empty():
+		return false
+	_apotheosis_config = parsed.duplicate(true)
 	return true
 
 
@@ -363,6 +431,50 @@ func get_forgery_anomaly_text(anomaly_code: String) -> String:
 	return String(table.get(anomaly_code, anomaly_code))
 
 
+func get_district(district_id: String) -> Dictionary:
+	if _districts.has(district_id):
+		return _districts[district_id].duplicate(true)
+	return {}
+
+
+func get_all_district_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for key in _districts.keys():
+		ids.append(String(key))
+	ids.sort()
+	return ids
+
+
+func get_opening(lead_id: String) -> Dictionary:
+	if _openings.has(lead_id):
+		return _openings[lead_id].duplicate(true)
+	return {}
+
+
+func get_ritual_anchor(anchor_id: String) -> Dictionary:
+	if _ritual_anchors.has(anchor_id):
+		return _ritual_anchors[anchor_id].duplicate(true)
+	return {}
+
+
+func get_npc_encounter(encounter_id: String) -> Dictionary:
+	if _npc_encounters.has(encounter_id):
+		return _npc_encounters[encounter_id].duplicate(true)
+	return {}
+
+
+func get_all_npc_encounter_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for key in _npc_encounters.keys():
+		ids.append(String(key))
+	ids.sort()
+	return ids
+
+
+func get_apotheosis_config() -> Dictionary:
+	return _apotheosis_config.duplicate(true)
+
+
 func validate_cross_references() -> Array[String]:
 	var issues: Array[String] = []
 
@@ -400,4 +512,49 @@ func validate_cross_references() -> Array[String]:
 		if not item_id.is_empty() and not _items.has(item_id):
 			issues.append("Shop fallout stock for %s references missing item %s" % [String(lead_id), item_id])
 
+	for dist_id in _districts.keys():
+		var dist: Dictionary = _districts[dist_id]
+		var avatar_id := String(dist.get("dominant_avatar_id", ""))
+		if not avatar_id.is_empty() and not _rival_avatars.has(avatar_id):
+			issues.append("District %s references unknown avatar %s" % [dist_id, avatar_id])
+		var anchor_id := String(dist.get("ritual_anchor_id", ""))
+		if not anchor_id.is_empty() and not _ritual_anchors.has(anchor_id):
+			issues.append("District %s references unknown anchor %s" % [dist_id, anchor_id])
+
+	for lead_id in _openings.keys():
+		if not _playable_leads.has(String(lead_id)):
+			issues.append("Opening references unknown lead %s" % String(lead_id))
+		var partner_id := String(_openings[lead_id].get("tutorial_partner_id", ""))
+		if not partner_id.is_empty() and not _playable_leads.has(partner_id):
+			issues.append("Opening for %s references unknown partner %s" % [String(lead_id), partner_id])
+
+	for enc_id in _npc_encounters.keys():
+		var enc: Dictionary = _npc_encounters[enc_id]
+		var rec_id := String(enc.get("recruit_unit_id", ""))
+		if not rec_id.is_empty() and not _side_companions.has(rec_id) and not _playable_leads.has(rec_id):
+			issues.append("NPC encounter %s references unknown recruit %s" % [enc_id, rec_id])
+		for choice in enc.get("choices", []):
+			if typeof(choice) != TYPE_DICTIONARY:
+				continue
+			_validate_npc_effect_refs(enc_id, choice.get("effects", {}), issues)
+			var outcomes: Dictionary = choice.get("outcomes", {})
+			for out_k in outcomes.keys():
+				_validate_npc_effect_refs(enc_id, outcomes[out_k].get("effects", {}), issues)
+
 	return issues
+
+
+func _validate_npc_effect_refs(enc_id: String, effects: Dictionary, issues: Array[String]) -> void:
+	if effects.is_empty():
+		return
+	var reveal_avatar := String(effects.get("reveal_mortal_name_avatar", ""))
+	if not reveal_avatar.is_empty() and not _rival_avatars.has(reveal_avatar):
+		issues.append("NPC encounter %s references unknown avatar %s" % [enc_id, reveal_avatar])
+	var recruit_id := String(effects.get("recruit_companion_id", ""))
+	if not recruit_id.is_empty() and not _side_companions.has(recruit_id) and not _playable_leads.has(recruit_id):
+		issues.append("NPC encounter %s effect references unknown companion %s" % [enc_id, recruit_id])
+	var grant_items: Dictionary = effects.get("grant_items", {})
+	for item_id in grant_items.keys():
+		if not _items.has(String(item_id)):
+			issues.append("NPC encounter %s grants unknown item %s" % [enc_id, String(item_id)])
+

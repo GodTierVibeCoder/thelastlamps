@@ -1,0 +1,305 @@
+{
+  "schema_version": "1.0.0",
+  "city_name": "Tampion",
+  "city_epithet": "The Plugged Borough",
+  "ritual_name": "The Unclaimed Assize",
+  "districts": [
+    {
+      "district_id": "ZONE_0_DRY_SLUICES",
+      "index": 0,
+      "display_name": "The Dry Sluices",
+      "subtitle": "Entry Hub — Contested Canal Locks",
+      "dominant_avatar_id": "",
+      "ritual_anchor_id": "",
+      "ldtk_map_path": "res://assets/maps/zone0_dry_sluices_floor.ldtk",
+      "connected_district_ids": [
+        "ZONE_1_CHIMING_CANALS",
+        "ZONE_2_TALLY_VAULTS",
+        "ZONE_3_SUNKEN_CISTERNS"
+      ],
+      "hazards": [
+        {
+          "flag": "TILE_FOG",
+          "effect": "Shrinks effective Gaze range to 3 tiles."
+        },
+        {
+          "flag": "HOLLOW_ARCH_ECHO",
+          "effect": "SPRINT ripples carry 2 rooms farther through hollow canal arches."
+        }
+      ],
+      "camp_spots": [
+        {
+          "spot_id": "LOCK_KEEPERS_BOOTH",
+          "display_name": "Lock-Keeper's Booth",
+          "camp_noise_mod": -1,
+          "shuttered_light_exposure_mod": 1,
+          "notes": "Soundproofed stone booth, but stove light leaks under the archway."
+        },
+        {
+          "spot_id": "DRY_CULVERT",
+          "display_name": "Dry Culvert",
+          "camp_noise_mod": 0,
+          "shuttered_light_exposure_mod": 0,
+          "ambush_risk_mod": 1,
+          "notes": "Light-tight brick tunnel, open at both ends."
+        }
+      ]
+    },
+    {
+      "district_id": "ZONE_1_CHIMING_CANALS",
+      "index": 1,
+      "display_name": "The Chiming Canals",
+      "subtitle": "East Ward — Acoustic Flood-Weirs",
+      "dominant_avatar_id": "THE_CAST_TONGUE",
+      "ritual_anchor_id": "THE_LEAD_CLAPPER",
+      "ldtk_map_path": "res://assets/maps/zone0_dry_sluices_floor.ldtk",
+      "connected_district_ids": [
+        "ZONE_0_DRY_SLUICES",
+        "ZONE_4_GLASS_BELFRY"
+      ],
+      "hazards": [
+        {
+          "flag": "TOLL_CYCLE",
+          "interval_steps": 6,
+          "interval_combat_turns": 3,
+          "effect": "Drowns out all Shouts every 6 exploration steps or 3 combat turns."
+        },
+        {
+          "flag": "TILE_WATER",
+          "effect": "Makes CREEP emit audible water ripples."
+        }
+      ],
+      "camp_spots": [
+        {
+          "spot_id": "SAND_CASTING_PIT",
+          "display_name": "Sand-Casting Pit",
+          "camp_noise_multiplier": 0.5,
+          "ceiling_stalker_risk": true,
+          "notes": "Halves Camp Noise, but ceiling grates expose sleepers to Slips."
+        },
+        {
+          "spot_id": "RESIDUAL_FURNACE_FLUE",
+          "display_name": "Residual Furnace Flue",
+          "cold_camp_warmth": true,
+          "camp_noise_mod": 1,
+          "notes": "Warm without stove light, but dry foundry ash causes coughing."
+        }
+      ]
+    },
+    {
+      "district_id": "ZONE_2_TALLY_VAULTS",
+      "index": 2,
+      "display_name": "The Tally-Vaults",
+      "subtitle": "North Ward — Municipal Probate Archives",
+      "dominant_avatar_id": "THE_RED_INDENTURE",
+      "ritual_anchor_id": "THE_WAX_CHARTER",
+      "ldtk_map_path": "res://assets/maps/zone0_dry_sluices_floor.ldtk",
+      "connected_district_ids": [
+        "ZONE_0_DRY_SLUICES",
+        "ZONE_4_GLASS_BELFRY"
+      ],
+      "hazards": [
+        {
+          "flag": "TILE_TUBE_LINK",
+          "effect": "Brass speaking-tubes mirror Shouts into adjacent rooms."
+        },
+        {
+          "flag": "PAPER_FLOORS",
+          "effect": "Dry ledger paper crinkles under hasty footing; narrow bookcases break sightlines."
+        }
+      ],
+      "camp_spots": [
+        {
+          "spot_id": "CENSORS_STRONGROOM",
+          "display_name": "Censor's Strongroom",
+          "blocks_mimic_eavesdrop": true,
+          "exit_noise_spike": 2,
+          "notes": "Zero Mimic eavesdropping inside, but vault hinges shriek on exit."
+        },
+        {
+          "spot_id": "SORTING_LOFT",
+          "display_name": "Sorting Loft",
+          "free_scouting_intel": true,
+          "forces_cold_camp": true,
+          "notes": "Grants free doorway scouting intel; strict Cold Camp only."
+        }
+      ]
+    },
+    {
+      "district_id": "ZONE_3_SUNKEN_CISTERNS",
+      "index": 3,
+      "display_name": "The Sunken Cisterns",
+      "subtitle": "Deep Ward — Blackout Lazaretto Drains",
+      "dominant_avatar_id": "THE_OVERGRAFT",
+      "ritual_anchor_id": "THE_WET_SUTURE",
+      "ldtk_map_path": "res://assets/maps/zone0_dry_sluices_floor.ldtk",
+      "connected_district_ids": [
+        "ZONE_0_DRY_SLUICES",
+        "ZONE_4_GLASS_BELFRY"
+      ],
+      "hazards": [
+        {
+          "flag": "PITCH_BLACKOUT",
+          "effect": "1-tile sight without LAMP_SWEEP or Phosphor Flare."
+        },
+        {
+          "flag": "TILE_DAMP_WALL",
+          "effect": "Smears raw Chalk breadcrumbs over time unless Waxed Chalk or Iron Pins are used."
+        }
+      ],
+      "camp_spots": [
+        {
+          "spot_id": "DRY_LINEN_CLOSET",
+          "display_name": "Dry Linen Closet",
+          "triage_bonus": 2,
+          "tunnel_vision_pressure": 10,
+          "notes": "+2 field triage, but cramped stone walls build TUNNEL_VISION."
+        },
+        {
+          "spot_id": "CISTERN_CATWALK_CAGE",
+          "display_name": "Cistern Catwalk Cage",
+          "safe_solo_watch": true,
+          "cold_draft_nerve_delta": 5,
+          "notes": "Safe SOLO_WATCH vantage above flood-line, but freezing drafts drain Nerve."
+        }
+      ]
+    },
+    {
+      "district_id": "ZONE_4_GLASS_BELFRY",
+      "index": 4,
+      "display_name": "The Glass Belfry",
+      "subtitle": "Central Crucible — Apotheosis Spire",
+      "dominant_avatar_id": "THE_PARHELION",
+      "ritual_anchor_id": "THE_UNBLINKING_SHUTTER",
+      "ldtk_map_path": "res://assets/maps/zone0_dry_sluices_floor.ldtk",
+      "connected_district_ids": [
+        "ZONE_1_CHIMING_CANALS",
+        "ZONE_2_TALLY_VAULTS",
+        "ZONE_3_SUNKEN_CISTERNS"
+      ],
+      "hazards": [
+        {
+          "flag": "TILE_BEAM_SWEEP",
+          "effect": "Witness Beams force Hand Signs to BROAD unless shielded by shadow."
+        },
+        {
+          "flag": "TILE_MIRROR",
+          "effect": "Bounces Gaze locks 90 degrees and reveals Stub-Walker reflection lag."
+        }
+      ],
+      "camp_spots": [
+        {
+          "spot_id": "THE_SHUTTER_ROOM",
+          "display_name": "The Shutter-Room",
+          "camp_noise_multiplier": 0.0,
+          "degrades_sleep_without_earplugs": true,
+          "notes": "Clockwork roar masks 100% Camp Noise, but degrades SLEEP unless wearing Tallow Earplugs."
+        },
+        {
+          "spot_id": "BLIND_CONFESSIONAL",
+          "display_name": "Blind Confessional",
+          "blocks_witness_beam": true,
+          "single_chokepoint": true,
+          "notes": "Only dark room in the Belfry, with a single choke point."
+        }
+      ]
+    }
+  ],
+  "openings": {
+    "TESSA": {
+      "opening_title": "The Broken Transit",
+      "spawn_label": "North Watch-Gate",
+      "spawn_room_id": "ROOM_01_LOCK_GATE",
+      "tutorial_partner_id": "MILOS",
+      "focus_mechanics": [
+        "Doorway Scouting",
+        "LAMP_SWEEP",
+        "Brass Plumb-Mirror Gaze Bounce",
+        "Forged Chalk"
+      ],
+      "briefing": "The outer sluice chains slammed dead at noon. Sight the canal arches with Milos before Pelagia's shutters lock every witness in Tampion."
+    },
+    "MILOS": {
+      "opening_title": "Dead Resonance",
+      "spawn_label": "East Flood-Weir",
+      "spawn_room_id": "ROOM_02_FLOODED_WEIR",
+      "tutorial_partner_id": "CLARA",
+      "focus_mechanics": [
+        "TILE_WATER Footing",
+        "d20 Push Your Luck",
+        "Listener Burn Thresholds",
+        "Toll Turns"
+      ],
+      "briefing": "Nikodem's bronze bells are shaking mortar loose from the east weir. Keep Foundry Taps clipped and guide Clara out of the drowned echo."
+    },
+    "CLARA": {
+      "opening_title": "The Torn Stub",
+      "spawn_label": "Customhouse Culvert",
+      "spawn_room_id": "ROOM_03_SPEAKING_ARCH",
+      "tutorial_partner_id": "JORAM",
+      "focus_mechanics": [
+        "Stub-Walker Voice Traps",
+        "Passphrase Slips",
+        "TIGHT Hand Signs",
+        "MANDATORY_VERIFICATION"
+      ],
+      "briefing": "Ottilie's bailiffs already copied half the probate ledger. You carry her Mortal True Name—keep Chancery Sign tight and audit every voice."
+    },
+    "BETTINA": {
+      "opening_title": "Wet Thread",
+      "spawn_label": "Lazaretto Drain",
+      "spawn_room_id": "ROOM_04_MIRROR_SUMP",
+      "tutorial_partner_id": "TESSA",
+      "focus_mechanics": [
+        "Pitch Darkness",
+        "BLIND_TOUCH Scavenging",
+        "Silent AI Intercepts",
+        "BROKEN_NOISE Tells"
+      ],
+      "briefing": "Pankraz stripped the quarantine ward in blackout. Trust Tessa's sightlines and keep your sutures ready when the lamps drop."
+    },
+    "JORAM": {
+      "opening_title": "The Uncounted Body",
+      "spawn_label": "Ash-Silt Sump",
+      "spawn_room_id": "ROOM_05_FACTOR_ALCOVE",
+      "tutorial_partner_id": "BETTINA",
+      "focus_mechanics": [
+        "d20 Gambles",
+        "INVERT Bluff Keys",
+        "PENCIL_FOG Glance Previews",
+        "The Tare Anchor Weight"
+      ],
+      "briefing": "The city's mirrors lag half a beat behind your coat. You already carry 1 Anchor Weight—stay uncounted, bluff the ears, and hijack the Fifth Throne."
+    }
+  },
+  "ritual_anchors": {
+    "THE_LEAD_CLAPPER": {
+      "display_name": "The Lead Clapper",
+      "district_id": "ZONE_1_CHIMING_CANALS",
+      "avatar_id": "THE_CAST_TONGUE",
+      "linked_throne": "THE_DIAPASON",
+      "effect": "Tunes or silences Tampion's acoustic resonance."
+    },
+    "THE_WAX_CHARTER": {
+      "display_name": "The Wax Charter",
+      "district_id": "ZONE_2_TALLY_VAULTS",
+      "avatar_id": "THE_RED_INDENTURE",
+      "linked_throne": "THE_COUNTERFOIL",
+      "effect": "The binding municipal roll of mortal true names."
+    },
+    "THE_WET_SUTURE": {
+      "display_name": "The Wet Suture",
+      "district_id": "ZONE_3_SUNKEN_CISTERNS",
+      "avatar_id": "THE_OVERGRAFT",
+      "linked_throne": "THE_SELVAGE",
+      "effect": "Lets a mortal hold divine residue without dissolving."
+    },
+    "THE_UNBLINKING_SHUTTER": {
+      "display_name": "The Unblinking Shutter",
+      "district_id": "ZONE_4_GLASS_BELFRY",
+      "avatar_id": "THE_PARHELION",
+      "linked_throne": "THE_RETICLE",
+      "effect": "Controls Tampion's master Witness Beam light cones."
+    }
+  }
+}

@@ -78,6 +78,7 @@
   "rival_avatars": [
     {
       "enemy_id": "THE_PARHELION",
+      "archetype": "AVATAR",
       "liturgy_title": "The Parhelion",
       "mortal_true_name": "Pelagia Quoin",
       "street_name": "Dry-Lid",
@@ -86,18 +87,30 @@
       "linked_throne": "THE_RETICLE",
       "ritual_anchor_id": "THE_UNBLINKING_SHUTTER",
       "max_hp": 140,
+      "stagger_threshold": 30,
+      "base_damage": 8,
+      "sprite_anim": "the_parhelion",
       "mortal_name_disruption": {
         "d20_dc": 14,
+        "disruption_type": "DROP_WITNESS_BEAM",
+        "duration_turns": 2,
+        "exposed_bonus_damage": 6,
         "effect": "Drops Sweeping Witness Beam for 2 turns and exposes ribcage furnace."
       },
       "mechanics": {
+        "direct_gaze_nerve_spike": 30,
         "direct_gaze_penalty": "Rapidly spikes TUNNEL_VISION and blinds watcher unless Gaze is bounced via TILE_MIRROR.",
         "witness_beam_rule": "Forces Hand Signs inside beam tiles to BROAD.",
         "altar_pillar_overwrite": "Requires clean execution of HOLD, BREAK, SHIFT, and TOOL Codebook slots."
-      }
+      },
+      "phases": [
+        { "phase_id": "WITNESS_BEAM_ACTIVE", "hp_above_pct": 50, "label": "WITNESS BEAM" },
+        { "phase_id": "FURNACE_EXPOSED", "hp_above_pct": 0, "label": "OPEN FURNACE" }
+      ]
     },
     {
       "enemy_id": "THE_CAST_TONGUE",
+      "archetype": "AVATAR",
       "liturgy_title": "The Cast-Tongue",
       "mortal_true_name": "Nikodem Gudgeon",
       "street_name": "Copper-Gullet",
@@ -106,15 +119,27 @@
       "linked_throne": "THE_DIAPASON",
       "ritual_anchor_id": "THE_LEAD_CLAPPER",
       "max_hp": 115,
+      "stagger_threshold": 26,
+      "base_damage": 7,
       "is_blind": true,
+      "ignores_gaze_locks": true,
+      "sprite_anim": "the_cast_tongue",
       "mortal_name_disruption": {
         "d20_dc": 13,
+        "disruption_type": "CANCEL_TOLL_AND_RESET_BURN",
+        "duration_turns": 2,
+        "reset_burned_slots": 1,
         "effect": "Cancels next Toll Cycle turn and resets 1 Burned Shout slot."
       },
       "mechanics": {
         "toll_cycle_interval_turns": 3,
+        "toll_nerve_spike": 15,
         "stolen_liturgy": "Minor constructs replay party's previously Burned Shouts from Zone 1 as preemptive counters."
       },
+      "phases": [
+        { "phase_id": "RESONANCE_BUILD", "hp_above_pct": 50, "label": "BELL WINDUP" },
+        { "phase_id": "TOLL_CRESCENDO", "hp_above_pct": 0, "label": "TOLL CYCLE" }
+      ],
       "special_drop_for_companion": {
         "companion_id": "FERDY",
         "item_id": "STAMPED_BRASS_AUDIT_FORK"
@@ -122,6 +147,7 @@
     },
     {
       "enemy_id": "THE_RED_INDENTURE",
+      "archetype": "AVATAR",
       "liturgy_title": "The Red Indenture",
       "mortal_true_name": "Ottilie Raddle",
       "street_name": "Wax-Teeth",
@@ -130,17 +156,29 @@
       "linked_throne": "THE_COUNTERFOIL",
       "ritual_anchor_id": "THE_WAX_CHARTER",
       "max_hp": 110,
+      "stagger_threshold": 24,
+      "base_damage": 6,
+      "sprite_anim": "the_red_indenture",
       "mortal_name_disruption": {
         "d20_dc": 13,
+        "disruption_type": "SHATTER_VOICE_BOXES",
+        "duration_turns": 2,
         "effect": "Shatters her rolling voice-boxes, clearing all active Mimic voice samples for the fight."
       },
       "mechanics": {
+        "subpoena_dc": 13,
+        "subpoena_interval_turns": 2,
         "voice_audit": "Starts combat with bonus voice samples for every name leaked to NPCs or shouted in noisy camps.",
         "subpoena_passphrase": "Forces a d20 OpSec check or tears 1 slip directly off the party's Passphrase Strip."
-      }
+      },
+      "phases": [
+        { "phase_id": "VOICE_AUDIT", "hp_above_pct": 50, "label": "VOICE AUDIT" },
+        { "phase_id": "FORECLOSURE", "hp_above_pct": 0, "label": "FORECLOSURE" }
+      ]
     },
     {
       "enemy_id": "THE_OVERGRAFT",
+      "archetype": "AVATAR",
       "liturgy_title": "The Overgraft",
       "mortal_true_name": "Pankraz Caul",
       "street_name": "Four-Elbows",
@@ -149,14 +187,24 @@
       "linked_throne": "THE_SELVAGE",
       "ritual_anchor_id": "THE_WET_SUTURE",
       "max_hp": 125,
+      "stagger_threshold": 28,
+      "base_damage": 8,
+      "sprite_anim": "the_overgraft",
       "mortal_name_disruption": {
         "d20_dc": 14,
+        "disruption_type": "LOCK_SENSORY_GRAFT",
+        "duration_turns": 2,
         "effect": "Locks current forearm sensory graft for 2 turns, preventing phase swap."
       },
       "mechanics": {
         "arena_lighting": "PITCH_BLACKOUT",
+        "starting_graft_mode": "EYES_UNBUTTONED",
         "grafted_sense_swap": "Alternates between EYES_UNBUTTONED (Stalker rules) and EARS_UNCOVERED (Listener rules) between rounds."
-      }
+      },
+      "phases": [
+        { "phase_id": "EYES_UNBUTTONED", "hp_above_pct": 50, "label": "EYES UNBUTTONED" },
+        { "phase_id": "EARS_UNCOVERED", "hp_above_pct": 0, "label": "EARS UNCOVERED" }
+      ]
     }
   ]
 }

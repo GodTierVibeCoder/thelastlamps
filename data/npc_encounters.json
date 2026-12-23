@@ -1,0 +1,263 @@
+{
+  "schema_version": "1.0.0",
+  "encounters": [
+    {
+      "encounter_id": "NPC_SLUICE_SCAVENGER",
+      "npc_id": "CANAL_SCAVENGER_01",
+      "display_name": "Lamp-Salvager Pem",
+      "role": "Canal Scavenger & Rumor Peddler",
+      "district_id": "ZONE_0_DRY_SLUICES",
+      "opening_prompt": "A crouched salvager holds a dry tin rattle behind a lock chain. 'Hold up, lamp-hand—who's marching with you, and which big-name are you hunting? Copper-Gullet or Dry-Lid?'",
+      "choices": [
+        {
+          "choice_id": "USE_STREET_NAME_DEFLECT",
+          "label": "Use Street-Names Only (OpSec Clean)",
+          "tone": "OPSEC_CLEAN",
+          "text": "'Just canal hands watching Dry-Lid's shutters. No names traded in wet stone.'",
+          "outcome_text": "Pem snorts and tosses a waxed chalk stub. 'Smart. Keep your slate shut near the speaking-arch.'",
+          "effects": {
+            "exposure_delta": 0,
+            "grant_items": { "WAXED_CHALK": 1 },
+            "doubt_delta_party": -5
+          }
+        },
+        {
+          "choice_id": "DECEIVE_OPSEC_D20",
+          "label": "Feed False Route (d20 OpSec Lie, DC 13)",
+          "tone": "D20_GAMBLE",
+          "text": "Feed Pem bogus camp coordinates to pry out a probate slip on Copper-Gullet.",
+          "d20_check": {
+            "check_id": "OPSEC_LIE_SLUICE_SCAVENGER",
+            "target_dc": 13,
+            "check_tag": "opsec_lie",
+            "push_options": [
+              {
+                "id": "FLASH_CUSTOMS_STAMP",
+                "label": "Flash Probate Seal (+2, +1 Exposure)",
+                "bonus": 2,
+                "cost_type": "ROOM_EXPOSURE",
+                "cost_value": 1
+              }
+            ]
+          },
+          "outcomes": {
+            "CRITICAL_SUCCESS": {
+              "outcome_text": "Pem swallows the decoy trail whole and slips you Nikodem Gudgeon's redacted foundry ledger plus 1 Salvage.",
+              "effects": {
+                "salvage_delta": 1,
+                "reveal_mortal_name_avatar": "THE_CAST_TONGUE",
+                "doubt_delta_party": -5
+              }
+            },
+            "CLEAN_SUCCESS": {
+              "outcome_text": "Pem buys the false trail and whispers Copper-Gullet's Mortal True Name: Nikodem Gudgeon.",
+              "effects": {
+                "reveal_mortal_name_avatar": "THE_CAST_TONGUE"
+              }
+            },
+            "COSTLY_SUCCESS": {
+              "outcome_text": "You get Nikodem Gudgeon's Mortal True Name, but Pem clocks your party's next camp spot on the lock wall.",
+              "effects": {
+                "reveal_mortal_name_avatar": "THE_CAST_TONGUE",
+                "sold_intel_flags": ["INTEL_HAGGLE_CAMP_LEAK"],
+                "exposure_delta": 1
+              }
+            },
+            "HARD_FAIL": {
+              "outcome_text": "Pem laughs at your slip—and repeats your lead's name loud enough for the speaking-arch to drink it.",
+              "effects": {
+                "leak_protagonist_name": true,
+                "mimic_voice_samples_delta": 1,
+                "exposure_delta": 2,
+                "doubt_delta_party": 10
+              }
+            }
+          }
+        },
+        {
+          "choice_id": "LOOSE_LIPS_TRADE",
+          "label": "Trade Full Names & Camp Plan (+2 Salvage, LEAKS INTEL)",
+          "tone": "LOOSE_LIPS",
+          "text": "Give Pem your lead's real name and Lock-Keeper's Booth shelter plan for immediate salvage.",
+          "outcome_text": "Pem counts out two probate seals, memorizing every syllable. 'Word travels fast along the tubes, friend.'",
+          "effects": {
+            "salvage_delta": 2,
+            "leak_protagonist_name": true,
+            "sold_intel_flags": ["RIVAL_CAMP_COORDINATES"],
+            "mimic_voice_samples_delta": 1,
+            "exposure_delta": 1,
+            "doubt_delta_party": 15
+          }
+        }
+      ]
+    },
+    {
+      "encounter_id": "RECRUIT_GRIST_SLUICES",
+      "npc_id": "GRIST",
+      "display_name": "Grist (Deaf Canal-Mastiff)",
+      "role": "Recruitable Side Companion",
+      "district_id": "ZONE_0_DRY_SLUICES",
+      "recruit_unit_id": "GRIST",
+      "opening_prompt": "A scarred gray mastiff sits dry-pawed beside a chalked sluice grate, eyes locked simultaneously on two twitching shadows in the arch. He ignores your footsteps completely.",
+      "choices": [
+        {
+          "choice_id": "SHARE_DRY_RATIONS",
+          "label": "Flash Calm Palm & Share Dry Rations (Recruit Grist)",
+          "tone": "RECRUIT",
+          "text": "Keep your voice dead silent, crouch low, and slide salted ration strips across the dry flagstone.",
+          "outcome_text": "Grist sniffs the stone, nudges a forged chalk mark with disgust, and falls into step—2 Gaze locks, 100% immune to Bell-Ears and Mimics.",
+          "effects": {
+            "recruit_companion_id": "GRIST",
+            "exposure_delta": 0
+          }
+        },
+        {
+          "choice_id": "WHISTLE_CALL",
+          "label": "Whistle Loudly to Call the Hound (Noisy Mistake)",
+          "tone": "LOOSE_LIPS",
+          "text": "Try whistling down the canal to get the dog's attention.",
+          "outcome_text": "Grist doesn't even twitch an ear—he's stone deaf. Only the hollow canal arches answer your whistle.",
+          "effects": {
+            "exposure_delta": 2,
+            "mimic_voice_samples_delta": 1
+          }
+        }
+      ]
+    },
+    {
+      "encounter_id": "RECRUIT_OMA_CISTERNS",
+      "npc_id": "OMA",
+      "display_name": "Oma Gresk (Lazaretto Cook)",
+      "role": "Recruitable Side Companion",
+      "district_id": "ZONE_3_SUNKEN_CISTERNS",
+      "recruit_unit_id": "OMA",
+      "opening_prompt": "Beside a hiss of flameless quicklime tins, an iron-aproned cook stirs salt-pork in pitch dark. 'Not leaving until I feed the night-orderlies, dearie. Have they shifted wards?'",
+      "choices": [
+        {
+          "choice_id": "OMA_BELFRY_LIE_D20",
+          "label": "Claim Orderlies Moved to Glass Belfry (d20 Lie, DC 13)",
+          "tone": "D20_GAMBLE",
+          "text": "Convince Oma cleanly that the lazaretto orderlies were reassigned up to the Belfry stairs.",
+          "d20_check": {
+            "check_id": "OPSEC_LIE_OMA_RECRUIT",
+            "target_dc": 13,
+            "check_tag": "opsec_lie",
+            "push_options": [
+              {
+                "id": "CITE_PROBATE_TRANSFER",
+                "label": "Quote Transfer Roll (+2, +1 Exposure)",
+                "bonus": 2,
+                "cost_type": "ROOM_EXPOSURE",
+                "cost_value": 1
+              }
+            ]
+          },
+          "outcomes": {
+            "CRITICAL_SUCCESS": {
+              "outcome_text": "Oma packs her quicklime stew tins immediately and hands you Pankraz Caul's old lazaretto badge (Mortal True Name revealed!).",
+              "effects": {
+                "recruit_companion_id": "OMA",
+                "reveal_mortal_name_avatar": "THE_OVERGRAFT"
+              }
+            },
+            "CLEAN_SUCCESS": {
+              "outcome_text": "'Typical probate clerks, moving supper without telling the kitchen!' Oma shoulders her tins and joins your watch.",
+              "effects": {
+                "recruit_companion_id": "OMA"
+              }
+            },
+            "COSTLY_SUCCESS": {
+              "outcome_text": "Oma joins your watch, though the clatter of her soup ladles echoes through the cistern pipe.",
+              "effects": {
+                "recruit_companion_id": "OMA",
+                "exposure_delta": 2
+              }
+            },
+            "HARD_FAIL": {
+              "outcome_text": "Oma narrows her eyes. 'You sound like Four-Elbows' clerks. Bring me real turnip brine next time.'",
+              "effects": {
+                "doubt_delta_party": 5
+              }
+            }
+          }
+        },
+        {
+          "choice_id": "LEAVE_QUIETLY",
+          "label": "Tip Your Hat & Slip Out Silently",
+          "tone": "OPSEC_CLEAN",
+          "text": "Leave Oma her quicklime tin and keep noise at zero.",
+          "outcome_text": "You leave the warm scent of vinegar and salt-pork behind in the dark.",
+          "effects": {
+            "exposure_delta": 0
+          }
+        }
+      ]
+    },
+    {
+      "encounter_id": "RECRUIT_HECTOR_VAULT_BORDER",
+      "npc_id": "HECTOR",
+      "display_name": "Hector (Stub #409 — Polite Mimic)",
+      "role": "Recruitable Side Companion",
+      "district_id": "ZONE_2_TALLY_VAULTS",
+      "recruit_unit_id": "HECTOR",
+      "opening_prompt": "A stiff figure in a clean felt hat clears its throat in your exact cadence—half a beat late in the puddle. 'Good evening! I only want four ordinary human keepsakes so I may sort mail outside the locks. May I carry your decoy shouts?'",
+      "choices": [
+        {
+          "choice_id": "RECRUIT_HECTOR",
+          "label": "Accept Polite Decoy (Recruit Hector; +Camp Doubt Risk)",
+          "tone": "RECRUIT",
+          "text": "Hand Hector a holed canal coin and assign him decoy shout duty—never solo watch.",
+          "outcome_text": "Hector bows with crisp precision. 'Splendid! I shall never imitate you without permission.' (Companions glance uneasily.)",
+          "effects": {
+            "recruit_companion_id": "HECTOR",
+            "doubt_delta_party": 10
+          }
+        },
+        {
+          "choice_id": "AUDIT_HECTOR_QUIETLY",
+          "label": "Decline Without Speaking Names (OpSec Clean)",
+          "tone": "OPSEC_CLEAN",
+          "text": "Hold Gaze steady, refuse silently by hand sign, and move past.",
+          "outcome_text": "Hector tips his felt hat politely and steps back into the filing shadow.",
+          "effects": {
+            "exposure_delta": 0
+          }
+        }
+      ]
+    },
+    {
+      "encounter_id": "RECRUIT_VEDA_VAULTS",
+      "npc_id": "VEDA",
+      "display_name": "Veda Kip (Real-Estate Shark)",
+      "role": "Recruitable Side Companion",
+      "district_id": "ZONE_2_TALLY_VAULTS",
+      "recruit_unit_id": "VEDA",
+      "opening_prompt": "Perched atop a brass probate cart, Veda waves a wax-free quitclaim deed. 'Get me Dry-Lid's thumbprint on Belfry salvage rights and I'll cook any bad d20 docket you roll—on strict Favor Tallies, of course.'",
+      "choices": [
+        {
+          "choice_id": "SIGN_SALVAGE_COMPACT",
+          "label": "Co-Sign With Street-Name Only (Recruit Veda)",
+          "tone": "RECRUIT",
+          "text": "Initial the margin without giving your legal name. Gain Cook the Docket rerolls.",
+          "outcome_text": "Veda grins. 'Smart clerk. Remember: settle your Favor Tallies at camp or I sell your booth address.'",
+          "effects": {
+            "recruit_companion_id": "VEDA",
+            "exposure_delta": 0
+          }
+        },
+        {
+          "choice_id": "BUY_PARHELION_NAME_RUMOR",
+          "label": "Trade 1 Salvage for Dry-Lid's Mortal True Name",
+          "tone": "OPSEC_CLEAN",
+          "text": "Slide 1 Salvage Seal across the ledger for Pelagia Quoin's probate file.",
+          "requires_salvage": 1,
+          "outcome_text": "Veda slides across a charred lens-grinder's receipt: 'Pelagia Quoin. Say it loud enough to crack her shutters.'",
+          "effects": {
+            "salvage_delta": -1,
+            "reveal_mortal_name_avatar": "THE_PARHELION"
+          }
+        }
+      ]
+    }
+  ]
+}

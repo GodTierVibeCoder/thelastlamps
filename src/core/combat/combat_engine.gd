@@ -23,6 +23,11 @@ var current_phase: String = PHASE_IDLE
 var slip_ais: Dictionary = {} # enemy_id -> SlipAI
 var bell_ear_ais: Dictionary = {} # enemy_id -> BellEarAI
 var stub_walker_ais: Dictionary = {} # enemy_id -> StubWalkerAI
+var avatar_ais: Dictionary = {} # enemy_id -> AvatarBossAI
+var _shouts_drowned_this_turn: bool = false
+var _turn_subpoena_forced_roll: int = -1
+var _turn_use_counterfeit_wax: bool = false
+var _turn_subpoena_events: Array[Dictionary] = []
 
 
 func _init(
@@ -42,6 +47,7 @@ func _initialize_enemy_ais() -> void:
 	slip_ais.clear()
 	bell_ear_ais.clear()
 	stub_walker_ais.clear()
+	avatar_ais.clear()
 
 	for eid in state.enemy_order:
 		var enemy := state.get_unit(eid)
@@ -58,6 +64,10 @@ func _initialize_enemy_ais() -> void:
 				var mimic_ai := StubWalkerAI.new(enemy)
 				mimic_ai.sync_from_floor_knowledge(state.protagonist_id, state.floor_knowledge)
 				stub_walker_ais[eid] = mimic_ai
+			CombatUnit.ARCHETYPE_AVATAR:
+				var av_ai := AvatarBossAI.new(enemy)
+				avatar_ais[eid] = av_ai
+				av_ai.on_combat_start(enemy, state, event_logger)
 
 
 func get_slip_ai(enemy_id: String) -> SlipAI:
@@ -70,6 +80,10 @@ func get_bell_ear_ai(enemy_id: String) -> BellEarAI:
 
 func get_stub_walker_ai(enemy_id: String) -> StubWalkerAI:
 	return stub_walker_ais.get(enemy_id, null)
+
+
+func get_avatar_ai(enemy_id: String) -> AvatarBossAI:
+	return avatar_ais.get(enemy_id, null)
 
 
 func preview_command(command: Dictionary) -> Dictionary:
@@ -160,6 +174,26 @@ func resolve_turn(turn_input: Dictionary = {}) -> Dictionary:
 	for eid in bell_ear_ais.keys():
 		var b_ai: BellEarAI = bell_ear_ais[eid]
 		b_ai.reset_turn_reactions()
+	for eid in avatar_ais.keys():
+		var av_ai: AvatarBossAI = avatar_ais[eid]
+		if av_ai.embedded_listener != null:
+			av_ai.embedded_listener.reset_turn_reactions()
+
+	_shouts_drowned_this_turn = false
+	_turn_subpoena_forced_roll = int(turn_input.get("subpoena_forced_roll", -1))
+	_turn_use_counterfeit_wax = bool(turn_input.get("use_counterfeit_wax", false))
+	_turn_subpoena_events.clear()
+
+	var toll_events: Array[Dictionary] = []
+	for eid in avatar_ais.keys():
+		var av_unit := state.get_unit(String(eid))
+		var av_ai: AvatarBossAI = avatar_ais[eid]
+		if av_unit != null and av_unit.is_alive:
+			var toll_res := av_ai.resolve_toll_cycle_if_due(av_unit, state, event_logger)
+			if not toll_res.is_empty():
+				toll_events.append(toll_res)
+				if bool(toll_res.get("shouts_drowned", false)):
+					_shouts_drowned_this_turn = true
 
 	var execution_order: Array[Dictionary] = []
 	var promise_violations: Array[Dictionary] = []
@@ -175,6 +209,18 @@ func resolve_turn(turn_input: Dictionary = {}) -> Dictionary:
 	current_phase = PHASE_PRE_TURN_GAZE
 	var gaze_assignments: Dictionary = turn_input.get("gaze_assignments", {})
 	var gaze_results := _stage_pre_turn_gaze(gaze_assignments)
+
+	var direct_gaze_penalties: Array[Dictionary] = []
+	for eid in avatar_ais.keys():
+		var av_unit := state.get_unit(String(eid))
+		var av_ai: AvatarBossAI = avatar_ais[eid]
+		if av_unit != null and av_unit.is_alive:
+			var pens := av_ai.evaluate_direct_gaze_penalties(av_unit, state, event_logger)
+			for p in pens:
+				direct_gaze_penalties.append(p)
+	if not direct_gaze_penalties.is_empty():
+		state.psychology.sync_all_to_units(state.units)
+		_sync_slip_gaze_states()
 
 	var jumpy_snaps: Array[Dictionary] = []
 	if bool(turn_input.get("off_flank_sound", false)):
@@ -213,6 +259,25 @@ func resolve_turn(turn_input: Dictionary = {}) -> Dictionary:
 	current_phase = PHASE_END_OF_ROUND_UNWATCHED
 	var unwatched_results := _stage_end_of_round_unwatched(execution_order)
 
+	# STAGE 5b: Avatar round-end phase transitions & temporary buff decay
+	var avatar_round_ends: Array[Dictionary] = []
+	for eid in avatar_ais.keys():
+		var av_unit := state.get_unit(String(eid))
+		var av_ai: AvatarBossAI = avatar_ais[eid]
+		if av_unit != null and av_unit.is_alive:
+			avatar_round_ends.append(av_ai.on_round_end(av_unit, state, event_logger))
+
+	if state.shadow_pocket_turns > 0:
+		state.shadow_pocket_turns -= 1
+	if state.flare_pinned_turns > 0:
+		state.flare_pinned_turns -= 1
+	for buff_k in state.active_buffs.keys():
+		var rem := int(state.active_buffs[buff_k]) - 1
+		if rem <= 0:
+			state.active_buffs.erase(buff_k)
+		else:
+			state.active_buffs[buff_k] = rem
+
 	state.psychology.sync_all_to_units(state.units)
 	state.turn += 1
 	current_phase = PHASE_IDLE
@@ -229,6 +294,12 @@ func resolve_turn(turn_input: Dictionary = {}) -> Dictionary:
 		"actions": action_stage,
 		"broken_noise": action_stage.get("broken_noise", {}),
 		"unwatched_triggers": unwatched_results,
+		"avatar_events": {
+			"direct_gaze_penalties": direct_gaze_penalties,
+			"toll_events": toll_events,
+			"subpoena_events": _turn_subpoena_events.duplicate(true),
+			"round_end_phases": avatar_round_ends,
+		},
 		"execution_order": execution_order,
 		"state_snapshot": state.to_schema_dict(),
 	}
@@ -276,13 +347,23 @@ func _stage_pre_turn_gaze(gaze_assignments: Dictionary) -> Array[Dictionary]:
 
 
 func _sync_slip_gaze_states() -> void:
-	# Sync Slip watched/solid state before actions resolve.
+	# Sync Slip & EYES_UNBUTTONED Avatar watched/solid state before actions resolve.
 	for eid in slip_ais.keys():
 		var slip_unit := state.get_unit(String(eid))
 		var slip_ai: SlipAI = slip_ais[eid]
 		if slip_unit != null:
 			var count := state.gaze_graph.get_gaze_count(String(eid), state.units)
+			if state.flare_pinned_turns > 0:
+				count = maxi(1, count)
 			slip_ai.evaluate_gaze(slip_unit, count)
+	for eid in avatar_ais.keys():
+		var av_unit := state.get_unit(String(eid))
+		var av_ai: AvatarBossAI = avatar_ais[eid]
+		if av_unit != null and av_ai.is_acting_as_stalker() and av_ai.embedded_slip != null:
+			var count := state.gaze_graph.get_gaze_count(String(eid), state.units)
+			if state.flare_pinned_turns > 0:
+				count = maxi(1, count)
+			av_ai.embedded_slip.evaluate_gaze(av_unit, count)
 
 
 func _stage_command_channels(commands: Array, promise_violations: Array[Dictionary]) -> Dictionary:
@@ -354,12 +435,17 @@ func _handle_shout_command(
 	var slot_id := String(cmd.get("slot_id", CodebookLedger.SLOT_HOLD))
 	var action_target_id := String(cmd.get("action_target_id", ""))
 	var muffled := bool(cmd.get("muffled", false))
+	if not muffled and state.has_active_buff("LEAD_DAMPENER_BELL"):
+		muffled = true
+		state.active_buffs.erase("LEAD_DAMPENER_BELL")
+	var hector_decoy := bool(cmd.get("hector_decoy", false)) and _party_has_trait("FRIENDLY_VOICE_FORGERY")
 	var ally := state.get_unit(ally_id)
 
 	var broke_gaze := false
 	var glance_arrow := false
 	var dropped_gaze_target := ""
 	var ally_obeyed := false
+	var drowned_by_toll := _shouts_drowned_this_turn
 	var listener_reactions: Array[Dictionary] = []
 	var mimic_reactions: Array[Dictionary] = []
 	var ink_before := String(state.codebook.get_slot(slot_id).get("shout_ink", CodebookLedger.INK_BLACK))
@@ -378,10 +464,20 @@ func _handle_shout_command(
 				listener_reactions.append(react)
 				if bool(react.get("heard", false)):
 					any_listener_heard = true
-			if stub_walker_ais.has(eid):
+			if stub_walker_ais.has(eid) and not hector_decoy:
 				var m_ai: StubWalkerAI = stub_walker_ais[eid]
 				var m_react := m_ai.on_voice_sample(enemy, state.protagonist_id, "COMBAT_SHOUT", state, event_logger)
 				mimic_reactions.append(m_react)
+			if avatar_ais.has(eid):
+				var av_ai: AvatarBossAI = avatar_ais[eid]
+				if av_ai.is_acting_as_listener() and av_ai.embedded_listener != null:
+					var av_react := av_ai.embedded_listener.on_shout_heard(enemy, slot_id, ally_id, extra_buf, false, state, event_logger)
+					listener_reactions.append(av_react)
+					if bool(av_react.get("heard", false)):
+						any_listener_heard = true
+				if av_ai.is_acting_as_mimic() and av_ai.embedded_mimic != null and not hector_decoy:
+					var av_m := av_ai.embedded_mimic.on_voice_sample(enemy, state.protagonist_id, "COMBAT_SHOUT", state, event_logger)
+					mimic_reactions.append(av_m)
 
 		if any_listener_heard:
 			state.codebook.record_shout_exposure(slot_id, 1, 2, extra_buf)
@@ -389,7 +485,7 @@ func _handle_shout_command(
 
 	var ink_after := String(state.codebook.get_slot(slot_id).get("shout_ink", ink_before))
 
-	if ally != null and ally.is_alive and not ally.is_deaf:
+	if ally != null and ally.is_alive and not ally.is_deaf and not drowned_by_toll:
 		ally_obeyed = true
 		commanded_allies[ally_id] = true
 
@@ -435,6 +531,8 @@ func _handle_shout_command(
 			"target_ally_id": ally_id,
 			"slot_id": slot_id,
 			"muffled": muffled,
+			"hector_decoy": hector_decoy,
+			"drowned_by_toll": drowned_by_toll,
 			"ally_obeyed": ally_obeyed,
 			"broke_gaze": broke_gaze,
 			"glance_arrow": glance_arrow,
@@ -448,6 +546,8 @@ func _handle_shout_command(
 		"target_ally_id": ally_id,
 		"slot_id": slot_id,
 		"enemies_heard": not muffled,
+		"hector_decoy": hector_decoy,
+		"drowned_by_toll": drowned_by_toll,
 		"ally_obeyed": ally_obeyed,
 		"broke_gaze": broke_gaze,
 		"glance_arrow": glance_arrow,
@@ -471,6 +571,15 @@ func _handle_hand_signal_command(
 	var sign_width := String(cmd.get("sign_width", ""))
 	if sign_width.is_empty():
 		sign_width = state.codebook.get_sign_width(slot_id)
+
+	var forced_broad_by_beam := false
+	for eid in avatar_ais.keys():
+		var av_unit := state.get_unit(String(eid))
+		var av_ai: AvatarBossAI = avatar_ais[eid]
+		if av_unit != null and av_unit.is_alive and av_ai.is_witness_beam_forcing_broad(state):
+			sign_width = CodebookLedger.WIDTH_BROAD
+			forced_broad_by_beam = true
+			break
 
 	var ally := state.get_unit(ally_id)
 	var broke_gaze := false
@@ -595,6 +704,7 @@ func _handle_hand_signal_command(
 		"target_ally_id": ally_id,
 		"slot_id": slot_id,
 		"sign_width": sign_width,
+		"forced_broad_by_beam": forced_broad_by_beam,
 		"enemies_heard": false,
 		"ally_obeyed": ally_obeyed,
 		"missed_reason": missed_reason,
@@ -698,6 +808,14 @@ func _handle_tactical_bluff_command(
 		if stub_walker_ais.has(eid):
 			var m_ai: StubWalkerAI = stub_walker_ais[eid]
 			m_ai.on_voice_sample(enemy, state.protagonist_id, "COMBAT_SHOUT", state, event_logger)
+		if avatar_ais.has(eid):
+			var av_ai: AvatarBossAI = avatar_ais[eid]
+			if av_ai.is_acting_as_listener() and av_ai.embedded_listener != null:
+				var av_react := av_ai.embedded_listener.on_shout_heard(enemy, fake_slot_id, ally_id, 0, true, state, event_logger)
+				if bool(av_react.get("baited", false)):
+					baited_listeners.append(eid)
+			if av_ai.is_acting_as_mimic() and av_ai.embedded_mimic != null:
+				av_ai.embedded_mimic.on_voice_sample(enemy, state.protagonist_id, "COMBAT_SHOUT", state, event_logger)
 
 	state.codebook.sync_from_floor_knowledge(state.floor_knowledge)
 
@@ -752,11 +870,17 @@ func _stage_enemy_interrupts(
 	var baited_reactions: Array[Dictionary] = []
 
 	for eid in state.enemy_order:
-		if not bell_ear_ais.has(eid):
-			continue
 		var enemy := state.get_unit(eid)
-		var b_ai: BellEarAI = bell_ear_ais[eid]
 		if enemy == null or not enemy.is_alive:
+			continue
+		var b_ai: BellEarAI = null
+		if bell_ear_ais.has(eid):
+			b_ai = bell_ear_ais[eid]
+		elif avatar_ais.has(eid):
+			var av_ai: AvatarBossAI = avatar_ais[eid]
+			if av_ai.is_acting_as_listener():
+				b_ai = av_ai.embedded_listener
+		if b_ai == null:
 			continue
 
 		if b_ai.has_pending_interrupt():
@@ -983,6 +1107,66 @@ func _stage_action_resolution(
 				"action": String(m_res["action"]),
 				"target_id": String(m_res.get("target_id", "")),
 			})
+		elif avatar_ais.has(eid):
+			if acted_listeners.has(eid):
+				continue
+			var av_ai: AvatarBossAI = avatar_ais[eid]
+			if av_ai.template_id == AvatarBossAI.AVATAR_RED_INDENTURE and not av_ai.voice_boxes_shattered and av_ai.subpoena_interval > 0 and (state.turn % av_ai.subpoena_interval == 0):
+				var sub_res := av_ai.resolve_passphrase_subpoena(
+					enemy,
+					state,
+					d20_resolver,
+					event_logger,
+					_turn_subpoena_forced_roll,
+					_turn_use_counterfeit_wax or state.has_active_buff("COUNTERFEIT_PROBATE_WAX")
+				)
+				if bool(sub_res.get("negated_by_wax", false)):
+					state.active_buffs.erase("COUNTERFEIT_PROBATE_WAX")
+				_turn_subpoena_events.append(sub_res)
+				enemy_results.append(sub_res)
+				execution_order.append({
+					"stage": PHASE_ACTION_RESOLUTION,
+					"actor_id": eid,
+					"action": "SUBPOENA_PASSPHRASE",
+					"slip_torn": bool(sub_res.get("slip_torn", false)),
+				})
+				continue
+			if av_ai.is_acting_as_mimic() and av_ai.embedded_mimic != null and av_ai.embedded_mimic.can_issue_fake_shout(state.protagonist_id, state):
+				var fake_target := av_ai.embedded_mimic.select_fake_shout_target(
+					state.get_living_companions(),
+					state.gaze_graph,
+					state.protagonist_id
+				)
+				if fake_target != null:
+					var choice := String(mimic_choices.get(fake_target.unit_id, StubWalkerAI.VERIFY_NONE))
+					var av_fake := av_ai.embedded_mimic.resolve_fake_shout(
+						enemy,
+						fake_target,
+						CodebookLedger.SLOT_SHIFT,
+						choice,
+						state,
+						event_logger
+					)
+					if bool(av_fake.get("fooled", false)):
+						state.psychology.on_fooled_by_mimic(fake_target, event_logger)
+					enemy_results.append(av_fake)
+					execution_order.append({
+						"stage": PHASE_ACTION_RESOLUTION,
+						"actor_id": eid,
+						"action": "ISSUE_FAKE_SHOUT",
+						"target_id": fake_target.unit_id,
+						"fooled": bool(av_fake.get("fooled", false)),
+					})
+					continue
+			var av_res := av_ai.select_avatar_action(enemy, state, living_party)
+			_notify_damaged_party_unit(String(av_res.get("target_id", "")), int(av_res.get("damage", 0)))
+			enemy_results.append(av_res)
+			execution_order.append({
+				"stage": PHASE_ACTION_RESOLUTION,
+				"actor_id": eid,
+				"action": String(av_res["action"]),
+				"target_id": String(av_res.get("target_id", "")),
+			})
 
 	# 4b. BROKEN_NOISE passive muttering (feeds Listeners/Mimics, exposes stagger thresholds & tells)
 	var broken_noise := state.psychology.resolve_broken_noise_emissions(
@@ -1034,13 +1218,21 @@ func _stage_action_resolution(
 func _stage_end_of_round_unwatched(execution_order: Array[Dictionary]) -> Array[Dictionary]:
 	var triggered: Array[Dictionary] = []
 	for eid in state.enemy_order:
-		if not slip_ais.has(eid):
-			continue
 		var enemy := state.get_unit(eid)
-		var slip_ai: SlipAI = slip_ais[eid]
 		if enemy == null or not enemy.is_alive:
 			continue
+		var slip_ai: SlipAI = null
+		if slip_ais.has(eid):
+			slip_ai = slip_ais[eid]
+		elif avatar_ais.has(eid):
+			var av_ai: AvatarBossAI = avatar_ais[eid]
+			if av_ai.is_acting_as_stalker():
+				slip_ai = av_ai.embedded_slip
+		if slip_ai == null:
+			continue
 		var gaze_count := state.gaze_graph.get_gaze_count(eid, state.units)
+		if state.flare_pinned_turns > 0:
+			gaze_count = maxi(1, gaze_count)
 		if gaze_count <= slip_ai.unwatched_threshold:
 			var res := slip_ai.execute_unwatched_disruption(enemy, state, event_logger)
 			triggered.append(res)
@@ -1070,6 +1262,15 @@ func _execute_unit_slot_action(
 	var damage_dealt := 0
 	var extra: Dictionary = {}
 
+	# Track clean Codebook slot executions against Parhelion Altar Pillars.
+	if CodebookLedger.TACTICAL_SLOTS.has(slot_id):
+		var slot_ink := String(state.codebook.get_slot(slot_id).get("shout_ink", CodebookLedger.INK_BLACK))
+		if slot_ink != CodebookLedger.INK_BURNED_EAR:
+			for eid in avatar_ais.keys():
+				var av_ai: AvatarBossAI = avatar_ais[eid]
+				if av_ai.record_clean_pillar_slot(slot_id):
+					extra["pillar_overwritten"] = slot_id
+
 	match slot_id:
 		CodebookLedger.SLOT_HOLD, "GUARD":
 			actor.guarding = true
@@ -1089,7 +1290,11 @@ func _execute_unit_slot_action(
 				target = enemies[0] if not enemies.is_empty() else null
 			if target != null:
 				resolved_target_id = target.unit_id
-				var dmg_res := target.take_damage(10)
+				var dmg_amt := 10
+				if avatar_ais.has(target.unit_id):
+					var av_ai: AvatarBossAI = avatar_ais[target.unit_id]
+					dmg_amt += av_ai.get_bonus_incoming_damage()
+				var dmg_res := target.take_damage(dmg_amt)
 				damage_dealt = int(dmg_res["applied"])
 				extra["damage_result"] = dmg_res
 		CodebookLedger.SLOT_SHIFT, "SCREEN":
@@ -1145,6 +1350,159 @@ func _execute_unit_slot_action(
 		"channel": source_channel,
 		"extra": extra,
 	}
+
+
+func attempt_mortal_name_disruption(
+	avatar_unit_id: String,
+	forced_roll: int = -1,
+	push_options: Array[Dictionary] = [],
+	use_loaded_brass_die: bool = false,
+	use_chipped_bone_die: bool = false
+) -> Dictionary:
+	var av_unit := state.get_unit(avatar_unit_id)
+	if av_unit == null or not av_unit.is_alive or not avatar_ais.has(avatar_unit_id):
+		return {"ok": false, "reason": "AVATAR_NOT_FOUND"}
+	var av_ai: AvatarBossAI = avatar_ais[avatar_unit_id]
+	if not state.knows_mortal_name(av_unit.template_id) and not state.knows_mortal_name(avatar_unit_id):
+		return {"ok": false, "reason": "MORTAL_NAME_UNKNOWN"}
+
+	var req := build_risk_check_request(
+		"NAMING_DISRUPTION_%s" % av_unit.template_id,
+		state.protagonist_id,
+		D20Resolver.TRIGGER_NAMING_DISRUPTION,
+		av_ai.disruption_dc,
+		["FOCUS", "OPSEC_LIE"] as Array[String],
+		{},
+		push_options,
+		"ROOM_EXPOSURE",
+		1
+	)
+	if use_chipped_bone_die and state.consume_combat_item("CHIPPED_BONE_DIE"):
+		var mods: Array = req["modifiers"]
+		mods.append(D20Resolver.make_modifier("CHIPPED_BONE_DIE", 2))
+		req["modifiers"] = mods
+	if use_loaded_brass_die and state.consume_combat_item("LOADED_BRASS_DIE"):
+		req["convert_nat1_to_costly"] = true
+
+	var d20_res := d20_resolver.resolve(req, forced_roll, event_logger)
+	apply_risk_check_result(d20_res)
+	var disruption := av_ai.apply_mortal_name_disruption(av_unit, state, d20_res, event_logger)
+	return {
+		"ok": true,
+		"avatar_id": av_unit.template_id,
+		"d20_result": d20_res,
+		"disruption": disruption,
+	}
+
+
+func use_combat_item(actor_id: String, item_id: String, params: Dictionary = {}) -> Dictionary:
+	var actor := state.get_unit(actor_id)
+	if actor == null or not actor.is_alive:
+		return {"ok": false, "reason": "ACTOR_INACTIVE"}
+	if not state.consume_combat_item(item_id):
+		return {"ok": false, "reason": "ITEM_NOT_IN_INVENTORY"}
+
+	var result := {"ok": true, "actor_id": actor_id, "item_id": item_id, "effect": ""}
+	match item_id:
+		"PHOSPHOR_FLARE":
+			state.flare_pinned_turns = 1
+			state.lantern_lit = true
+			state.room_exposure += 2
+			_sync_slip_gaze_states()
+			result["effect"] = "ALL_SLIPS_PINNED_1_TURN"
+			result["exposure_added"] = 2
+		"LEAD_DAMPENER_BELL":
+			state.set_active_buff("LEAD_DAMPENER_BELL", 1)
+			result["effect"] = "NEXT_SHOUT_MUFFLED"
+		"SILVERED_CORNER_PRISM":
+			var targets: Array[String] = []
+			for t in params.get("targets", []):
+				targets.append(String(t))
+			if targets.size() >= 2:
+				var prev_locks := actor.base_gaze_locks
+				actor.base_gaze_locks = maxi(2, prev_locks)
+				state.gaze_graph.set_multi_gaze(actor, targets)
+				actor.base_gaze_locks = prev_locks
+				_sync_slip_gaze_states()
+			result["effect"] = "SPLIT_GAZE_2_TARGETS"
+		"TALLOW_EARPLUGS":
+			state.set_active_buff("TALLOW_EARPLUGS", 3)
+			result["effect"] = "TOLL_NERVE_BLOCKED"
+		"BOTTLED_BLIND_SPOT":
+			state.shadow_pocket_turns = 1
+			result["effect"] = "SHADOW_POCKET_1_TURN"
+		"COUNTERFEIT_PROBATE_WAX":
+			if bool(params.get("restore_passphrase", false)):
+				state.codebook.passphrase_strip.append({
+					"id": "PASS_WAX_%d" % state.turn,
+					"source_event_id": "COUNTERFEIT_WAX",
+					"used": false,
+					"compromised": false,
+				})
+				result["effect"] = "PASSPHRASE_RESTORED"
+			else:
+				state.set_active_buff("COUNTERFEIT_PROBATE_WAX", 2)
+				result["effect"] = "SUBPOENA_NEGATE_ARMED"
+		"BRASS_PLUMB_MIRROR":
+			var target_id := String(params.get("target_id", ""))
+			if not target_id.is_empty():
+				state.gaze_graph.set_gaze(actor, target_id, 0, true, false)
+				_sync_slip_gaze_states()
+			result["effect"] = "MIRROR_BOUNCE_GAZE_SET"
+		"SUTURE_KIT":
+			var heal_target := state.get_unit(String(params.get("target_id", actor_id)))
+			if heal_target != null and heal_target.is_alive:
+				heal_target.hp = mini(heal_target.max_hp, heal_target.hp + 8)
+				result["healed_target_id"] = heal_target.unit_id
+				result["new_hp"] = heal_target.hp
+			result["effect"] = "FIELD_TRIAGE_HEAL"
+		_:
+			result["effect"] = "CONSUMED"
+
+	event_logger.record(EventLogger.EVT_ITEM_USED, actor_id, result)
+	return result
+
+
+func cook_the_docket_reroll(
+	request: Dictionary,
+	previous_result: Dictionary,
+	forced_reroll: int = -1
+) -> Dictionary:
+	if not _party_has_trait("COOK_THE_DOCKET"):
+		return {"ok": false, "reason": "VEDA_NOT_IN_PARTY"}
+	if state.veda_cook_used_this_fight:
+		return {"ok": false, "reason": "ALREADY_USED_THIS_FIGHT"}
+	if bool(previous_result.get("succeeded", false)):
+		return {"ok": false, "reason": "CHECK_ALREADY_SUCCEEDED"}
+
+	state.veda_cook_used_this_fight = true
+	state.veda_favor_tallies += 1
+
+	var updated_req: Dictionary = request.duplicate(true)
+	if int(previous_result.get("raw_roll", 0)) == 1:
+		updated_req["convert_nat1_to_costly"] = true
+		var downgraded := d20_resolver.resolve(updated_req, 1, event_logger)
+		return {
+			"ok": true,
+			"mode": "DOWNGRADED_NAT_1",
+			"favor_tallies": state.veda_favor_tallies,
+			"result": downgraded,
+		}
+
+	var rerolled := d20_resolver.resolve(updated_req, forced_reroll, event_logger)
+	return {
+		"ok": true,
+		"mode": "REROLLED_D20",
+		"favor_tallies": state.veda_favor_tallies,
+		"result": rerolled,
+	}
+
+
+func _party_has_trait(trait_id: String) -> bool:
+	for u in state.get_living_party():
+		if u.has_trait(trait_id):
+			return true
+	return false
 
 
 func _compute_shout_buffer(channel: String, ally: CombatUnit) -> int:

@@ -39,7 +39,15 @@ var slip_sheet: AsepriteSheet
 var slip_frames: SpriteFrames
 var bell_sheet: AsepriteSheet
 var bell_frames: SpriteFrames
+var avatar_sheet: AsepriteSheet
+var avatar_frames: SpriteFrames
+var stub_sheet: AsepriteSheet
+var stub_frames: SpriteFrames
 var defocus_shader: Shader
+
+var active_arena_positions: Dictionary = ARENA_POSITIONS.duplicate()
+var active_avatar_id: String = ""
+var _pending_naming_avatar_id: String = ""
 
 var selected_watcher_id: String = "PROTAGONIST"
 var selected_ally_id: String = "COMPANION_A"
@@ -51,6 +59,7 @@ var last_turn_result: Dictionary = {}
 
 # UI & Stage references
 var stage_panel: Panel
+var _stage_tokens_root: Control
 var canal_backdrop: CanalBackdrop
 var gaze_overlay: GazeOverlay
 var ledger_panel: Control
@@ -60,6 +69,8 @@ var bottom_bar: Panel
 var top_turn_label: Label
 var top_exposure_label: Label
 var top_deck_label: Label
+var avatar_banner_label: Label
+var naming_btn: Button
 
 var ally_selector_btn: Button
 var protag_action_btn: Button
@@ -100,6 +111,8 @@ func _process(delta: float) -> void:
 
 func setup_vertical_slice_encounter(options: Dictionary = {}) -> void:
 	DataLoader.ensure_loaded()
+	active_avatar_id = ""
+	_pending_naming_avatar_id = ""
 	var deck_id := String(options.get("deck_id", "BENCH_MARK_CANT"))
 	var state := CombatState.new()
 	state.district_id = "ZONE_0_DRY_SLUICES"
@@ -141,6 +154,58 @@ func setup_vertical_slice_encounter(options: Dictionary = {}) -> void:
 	active_hover_command = {}
 	last_turn_result = {}
 	last_turn_summary = "T1: Both Slips in focus. Hover Codebook or click units."
+	_rebuild_stage_tokens_from_state()
+	_refresh_all()
+
+
+func setup_avatar_boss_encounter(avatar_id: String, campaign: CampaignState = null) -> void:
+	DataLoader.ensure_loaded()
+	active_avatar_id = avatar_id
+	_pending_naming_avatar_id = ""
+
+	var active_camp := campaign
+	if active_camp == null:
+		active_camp = CampaignState.new(DataLoader.store, EventLog.logger)
+		active_camp.start_new_run("TESSA", "CLARA")
+		active_camp.learn_mortal_name(avatar_id)
+
+	var escorts: Array[String] = []
+	match avatar_id:
+		AvatarBossAI.AVATAR_PARHELION:
+			escorts = ["SLIP_STALKER"]
+		AvatarBossAI.AVATAR_CAST_TONGUE:
+			escorts = ["BELL_EAR_LISTENER"]
+		AvatarBossAI.AVATAR_RED_INDENTURE:
+			escorts = ["STUB_WALKER_MIMIC"]
+		AvatarBossAI.AVATAR_OVERGRAFT:
+			escorts = ["SLIP_STALKER"]
+
+	var state := active_camp.build_avatar_combat_state(avatar_id, escorts)
+	# Default opening Gaze locks: bounce mirror on Parhelion, pin escort Slip!
+	var escort_id := state.enemy_order[1] if state.enemy_order.size() > 1 else avatar_id
+	for i in range(state.party_order.size()):
+		var u := state.get_unit(state.party_order[i])
+		if u == null or u.is_blind or u.base_gaze_locks <= 0:
+			continue
+		if i == 0:
+			state.gaze_graph.set_gaze(u, avatar_id, 0, avatar_id == AvatarBossAI.AVATAR_PARHELION)
+		else:
+			state.gaze_graph.set_gaze(u, escort_id, 0, false)
+
+	EventLog.clear()
+	engine = CombatEngine.new(state, EventLog.logger, D20Resolver.new(604))
+	selected_watcher_id = state.protagonist_id
+	var comps := state.get_living_companions()
+	selected_ally_id = comps[0].unit_id if not comps.is_empty() else state.protagonist_id
+	selected_enemy_target_id = avatar_id
+	active_hover_command = {}
+	last_turn_result = {}
+	var av_prof := DataLoader.get_rival_avatar(avatar_id)
+	last_turn_summary = "AVATAR: %s (%s). Use [NAME!] to disrupt phase." % [
+		String(av_prof.get("liturgy_title", avatar_id)),
+		String(av_prof.get("street_name", "")),
+	]
+	_rebuild_stage_tokens_from_state()
 	_refresh_all()
 
 
@@ -252,6 +317,12 @@ func _load_stage_assets() -> void:
 	bell_sheet = _load_sheet("res://assets/sprites/bell_ear_enemy_sheet.json")
 	bell_frames = _build_frames(bell_sheet)
 
+	avatar_sheet = _load_sheet("res://assets/sprites/avatar_bosses_sheet.json")
+	avatar_frames = _build_frames(avatar_sheet)
+
+	stub_sheet = _load_sheet("res://assets/sprites/stub_walker_sheet.json")
+	stub_frames = _build_frames(stub_sheet)
+
 
 func _load_sheet(json_path: String) -> AsepriteSheet:
 	var s := AsepriteSheet.new()
@@ -341,32 +412,135 @@ func _build_stage_panel() -> void:
 	top_exposure_label.z_index = 5
 	stage_panel.add_child(top_exposure_label)
 
-	# Layer 2 (Enemies) & Layer 3 (Foreground Party Backs)
-	var token_defs := [
-		{"id": "STALKER_01", "z": 2, "kind": "SLIP", "box": Vector2(48.0, 56.0)},
-		{"id": "LISTENER_01", "z": 2, "kind": "BELL", "box": Vector2(48.0, 56.0)},
-		{"id": "STALKER_02", "z": 2, "kind": "SLIP", "box": Vector2(48.0, 56.0)},
-		{"id": "COMPANION_A", "z": 3, "kind": "PARTY", "box": Vector2(48.0, 46.0)},
-		{"id": "PROTAGONIST", "z": 3, "kind": "PARTY", "box": Vector2(52.0, 48.0)},
-		{"id": "COMPANION_B", "z": 3, "kind": "PARTY", "box": Vector2(48.0, 46.0)},
-		{"id": "LANE_REAR", "z": 3, "kind": "LANE", "box": Vector2(74.0, 16.0)},
-	]
+	# Phase 6 Rival Avatar Phase Banner & Mortal Name Disruption button (shown only during Avatar fights)
+	avatar_banner_label = _make_label("", Vector2(6.0, 18.0), Vector2(210.0, 12.0), Color(0.98, 0.78, 0.36), _dark_theme)
+	avatar_banner_label.add_theme_font_size_override("font_size", 7)
+	avatar_banner_label.z_index = 6
+	avatar_banner_label.visible = false
+	stage_panel.add_child(avatar_banner_label)
+
+	naming_btn = _make_button("[ NAME! ]", Vector2(220.0, 16.0), Vector2(54.0, 14.0), _dark_theme)
+	naming_btn.z_index = 6
+	naming_btn.visible = false
+	naming_btn.pressed.connect(func() -> void: open_mortal_name_disruption_check())
+	stage_panel.add_child(naming_btn)
+
+	_stage_tokens_root = Control.new()
+	_stage_tokens_root.position = Vector2.ZERO
+	_stage_tokens_root.size = STAGE_RECT.size
+	_stage_tokens_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage_panel.add_child(_stage_tokens_root)
+
+	# Layer 4: Foreground Reticles, Acoustic Ripples, Glance Arrow & Delay Tick
+	gaze_overlay = GazeOverlay.new()
+	gaze_overlay.z_index = 4
+	stage_panel.add_child(gaze_overlay)
+
+
+func _rebuild_stage_tokens_from_state() -> void:
+	if _stage_tokens_root == null or engine == null:
+		return
+	for child in _stage_tokens_root.get_children():
+		child.queue_free()
+	unit_widgets.clear()
+	active_arena_positions.clear()
+
+	var st := engine.state
+	var token_defs: Array[Dictionary] = []
+
+	# Position enemies cleanly: center Avatar Boss if present, else standard 3-slot spread
+	var enemy_slots_3: Array[Vector2] = [Vector2(58.0, 98.0), Vector2(140.0, 92.0), Vector2(222.0, 98.0)]
+	var boss_slots: Array[Vector2] = [Vector2(140.0, 90.0), Vector2(54.0, 102.0), Vector2(226.0, 102.0)]
+	var has_avatar := not active_avatar_id.is_empty()
+
+	for i in range(st.enemy_order.size()):
+		var eid := st.enemy_order[i]
+		var eu := st.get_unit(eid)
+		if eu == null:
+			continue
+		var pos: Vector2
+		if ARENA_POSITIONS.has(eid):
+			pos = ARENA_POSITIONS[eid]
+		elif has_avatar:
+			pos = boss_slots[i % boss_slots.size()]
+		else:
+			pos = enemy_slots_3[i % enemy_slots_3.size()]
+		active_arena_positions[eid] = pos
+
+		var kind := "SLIP"
+		var box := Vector2(48.0, 56.0)
+		if eu.archetype == CombatUnit.ARCHETYPE_AVATAR:
+			kind = "AVATAR"
+			box = Vector2(64.0, 66.0)
+		elif eu.archetype == CombatUnit.ARCHETYPE_SOUND_SENSITIVE:
+			kind = "BELL"
+		elif eu.archetype == CombatUnit.ARCHETYPE_TRUST_PREDATOR:
+			kind = "STUB"
+		token_defs.append({"id": eid, "z": 2, "kind": kind, "box": box, "pos": pos})
+
+	# Position party members cleanly: Protagonist centered, companions flanking left & right
+	var protag_pos := Vector2(140.0, 184.0)
+	var flank_positions: Array[Vector2] = [Vector2(54.0, 182.0), Vector2(226.0, 182.0)]
+	var flank_idx := 0
+	for uid in st.party_order:
+		var pu := st.get_unit(uid)
+		if pu == null:
+			continue
+		var pos: Vector2
+		if ARENA_POSITIONS.has(uid):
+			pos = ARENA_POSITIONS[uid]
+		elif pu.is_protagonist:
+			pos = protag_pos
+		else:
+			pos = flank_positions[flank_idx % flank_positions.size()]
+			flank_idx += 1
+		active_arena_positions[uid] = pos
+		var box := Vector2(52.0, 48.0) if pu.is_protagonist else Vector2(48.0, 46.0)
+		token_defs.append({"id": uid, "z": 3, "kind": "PARTY", "box": box, "pos": pos})
+
+	active_arena_positions["LANE_REAR"] = Vector2(140.0, 226.0)
+	token_defs.append({"id": "LANE_REAR", "z": 3, "kind": "LANE", "box": Vector2(74.0, 16.0), "pos": Vector2(140.0, 226.0)})
 
 	for td in token_defs:
 		var uid := String(td["id"])
 		var kind := String(td["kind"])
 		var box_sz: Vector2 = td["box"]
-		var center: Vector2 = ARENA_POSITIONS[uid]
+		var center: Vector2 = td["pos"]
 
 		var root := Control.new()
 		root.position = center - box_sz * 0.5
 		root.size = box_sz
 		root.z_index = int(td["z"])
-		stage_panel.add_child(root)
+		_stage_tokens_root.add_child(root)
 
 		var sprite: AnimatedSprite2D = null
 		var shader_mat: ShaderMaterial = null
-		if kind == "SLIP" and slip_frames != null:
+		if kind == "AVATAR" and avatar_frames != null:
+			sprite = AnimatedSprite2D.new()
+			sprite.sprite_frames = avatar_frames
+			sprite.position = box_sz * 0.5
+			sprite.scale = Vector2(1.25, 1.25)
+			sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			var anim_name := uid.to_lower()
+			var eu := st.get_unit(uid)
+			if eu != null and eu.profile_data.has("sprite_anim"):
+				anim_name = String(eu.profile_data["sprite_anim"])
+			sprite.play(anim_name)
+			if defocus_shader != null:
+				shader_mat = ShaderMaterial.new()
+				shader_mat.shader = defocus_shader
+				shader_mat.set_shader_parameter("focus_amount", 1.0)
+				shader_mat.set_shader_parameter("preview_blur", 0.0)
+				sprite.material = shader_mat
+			root.add_child(sprite)
+		elif kind == "STUB" and stub_frames != null:
+			sprite = AnimatedSprite2D.new()
+			sprite.sprite_frames = stub_frames
+			sprite.position = box_sz * 0.5
+			sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			sprite.play("idle")
+			root.add_child(sprite)
+		elif kind == "SLIP" and slip_frames != null:
 			sprite = AnimatedSprite2D.new()
 			sprite.sprite_frames = slip_frames
 			sprite.position = box_sz * 0.5
@@ -391,7 +565,7 @@ func _build_stage_panel() -> void:
 			sprite.sprite_frames = party_frames
 			sprite.position = box_sz * 0.5
 			sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			if uid == "PROTAGONIST":
+			if uid == st.protagonist_id:
 				sprite.scale = Vector2(1.08, 1.08)
 			sprite.play("watch_center")
 			root.add_child(sprite)
@@ -405,11 +579,11 @@ func _build_stage_panel() -> void:
 		root.add_child(btn)
 
 		var name_y := box_sz.y - 6.0 if kind != "LANE" else 2.0
-		var name_lbl := _make_label(_short_label(uid), Vector2(-6.0, name_y), Vector2(box_sz.x + 12.0, 10.0), Color(0.92, 0.90, 0.84), _dark_theme)
+		var name_lbl := _make_label(_short_label(uid), Vector2(-12.0, name_y), Vector2(box_sz.x + 24.0, 10.0), Color(0.92, 0.90, 0.84), _dark_theme)
 		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		root.add_child(name_lbl)
 
-		var status_lbl := _make_label("", Vector2(-10.0, -9.0), Vector2(box_sz.x + 20.0, 10.0), Color(0.95, 0.80, 0.40), _dark_theme)
+		var status_lbl := _make_label("", Vector2(-16.0, -9.0), Vector2(box_sz.x + 32.0, 10.0), Color(0.95, 0.80, 0.40), _dark_theme)
 		status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		root.add_child(status_lbl)
 
@@ -423,10 +597,51 @@ func _build_stage_panel() -> void:
 			"status_label": status_lbl,
 		}
 
-	# Layer 4: Foreground Reticles, Acoustic Ripples, Glance Arrow & Delay Tick
-	gaze_overlay = GazeOverlay.new()
-	gaze_overlay.z_index = 4
-	stage_panel.add_child(gaze_overlay)
+
+func open_mortal_name_disruption_check() -> Dictionary:
+	if engine == null or active_avatar_id.is_empty():
+		return {"ok": false}
+	var av_ai := engine.get_avatar_ai(active_avatar_id)
+	var av_unit := engine.state.get_unit(active_avatar_id)
+	if av_ai == null or av_unit == null or not av_unit.is_alive:
+		return {"ok": false}
+	if not engine.state.knows_mortal_name(av_unit.template_id):
+		last_turn_summary = "Mortal True Name unknown for %s." % av_unit.get_street_name()
+		_refresh_all()
+		return {"ok": false}
+	_pending_naming_avatar_id = active_avatar_id
+	var req := engine.build_risk_check_request(
+		"NAMING_DISRUPTION_%s" % av_unit.template_id,
+		engine.state.protagonist_id,
+		D20Resolver.TRIGGER_NAMING_DISRUPTION,
+		av_ai.disruption_dc,
+		["FOCUS", "OPSEC_LIE"] as Array[String],
+		{},
+		[
+			D20Resolver.make_push_option("SHOUT_UNMUTED", 3, "ROOM_EXPOSURE", 1, false),
+			D20Resolver.make_push_option("ALLY_WITNESS", 2, "DROP_REAR_GAZE", 1, false),
+		] as Array[Dictionary],
+		"ROOM_EXPOSURE",
+		1
+	)
+	roll_tray_overlay.open_check(req, engine.d20_resolver, engine.event_logger)
+	return {"ok": true, "request": req}
+
+
+func trigger_mortal_name_disruption(forced_roll: int = -1) -> Dictionary:
+	if engine == null or active_avatar_id.is_empty():
+		return {"ok": false}
+	var res := engine.attempt_mortal_name_disruption(active_avatar_id, forced_roll)
+	if bool(res.get("ok", false)):
+		var dis: Dictionary = res.get("disruption", {})
+		var av_prof := DataLoader.get_rival_avatar(active_avatar_id)
+		var m_name := String(av_prof.get("mortal_true_name", ""))
+		if bool(dis.get("succeeded", false)):
+			last_turn_summary = "NAMED '%s'! %s" % [m_name, String(dis.get("disruption_type", "DISRUPTED"))]
+		else:
+			last_turn_summary = "Naming '%s' failed! Phase holds." % m_name
+	_refresh_all()
+	return res
 
 
 func _build_parchment_ledger_panel() -> void:
@@ -571,6 +786,28 @@ func _refresh_all() -> void:
 	top_exposure_label.text = "LAMP: QUIET" if st.room_exposure == 0 else "LAMP: ALERT (%d)" % st.room_exposure
 	top_deck_label.text = st.codebook.active_deck_display_name
 
+	# Update Phase 6 Rival Avatar Phase Banner & [ NAME! ] Disruption button
+	if not active_avatar_id.is_empty() and engine.get_avatar_ai(active_avatar_id) != null:
+		var av_unit := st.get_unit(active_avatar_id)
+		var av_ai := engine.get_avatar_ai(active_avatar_id)
+		if av_unit != null and av_unit.is_alive:
+			avatar_banner_label.visible = true
+			avatar_banner_label.text = "%s // %s" % [
+				av_unit.get_display_name().to_upper(),
+				av_ai.get_phase_badge(st.turn),
+			]
+			naming_btn.visible = true
+			var known := st.knows_mortal_name(av_unit.template_id)
+			naming_btn.disabled = not known
+			naming_btn.text = "[ NAME! ]" if known else "[ ?NAME ]"
+		else:
+			avatar_banner_label.visible = true
+			avatar_banner_label.text = "AVATAR TOPPLED — ANCHOR EXPOSED"
+			naming_btn.visible = false
+	else:
+		avatar_banner_label.visible = false
+		naming_btn.visible = false
+
 	# Update Parchment Codebook slots & decorative wax seals / underlines
 	ally_selector_btn.text = "CMD: %s" % _short_label(selected_ally_id)
 	var decor_slots: Array[Dictionary] = []
@@ -619,7 +856,7 @@ func _refresh_all() -> void:
 
 	card_decor.update_card(decor_slots, bluff_armed, pass_used)
 
-	protag_action_btn.text = "PROTAG: %s" % protagonist_action_slot
+	protag_action_btn.text = "%s: %s" % [_short_label(st.protagonist_id), protagonist_action_slot]
 	companion_tells_label.text = _build_diegetic_companion_tells()
 
 	_refresh_stage_visuals(_compute_current_preview())
@@ -670,9 +907,25 @@ func _refresh_stage_visuals(preview: Dictionary) -> void:
 					sprite.modulate = Color(0.35, 0.35, 0.35, 0.5)
 				continue
 
-			if u.archetype == CombatUnit.ARCHETYPE_SIGHT_SENSITIVE:
+			if u.archetype == CombatUnit.ARCHETYPE_AVATAR:
+				var av_ai := engine.get_avatar_ai(u.unit_id)
 				var gaze_cnt := st.gaze_graph.get_gaze_count(u.unit_id, st.units)
-				var is_watched := gaze_cnt >= 1
+				var acts_stalker := av_ai != null and av_ai.is_acting_as_stalker()
+				var is_watched := (not acts_stalker) or gaze_cnt >= 1
+				if acts_stalker and gaze_cnt == 0:
+					unwatched_ids.append(u.unit_id)
+				elif gaze_cnt >= 1:
+					watched_sight_ids.append(u.unit_id)
+				if av_ai != null and av_ai.is_acting_as_listener():
+					listener_states[u.unit_id] = av_ai.embedded_listener.state if av_ai.embedded_listener != null else "LISTENING"
+				status_lbl.text = "HP:%d/%d" % [u.hp, u.max_hp]
+				status_lbl.modulate = Color(0.98, 0.84, 0.44) if is_watched else Color(0.98, 0.28, 0.28)
+				if shader_mat != null:
+					shader_mat.set_shader_parameter("focus_amount", 1.0 if is_watched else 0.0)
+					shader_mat.set_shader_parameter("preview_blur", 1.0 if risk_targets.has(u.unit_id) else 0.0)
+			elif u.archetype == CombatUnit.ARCHETYPE_SIGHT_SENSITIVE:
+				var gaze_cnt := st.gaze_graph.get_gaze_count(u.unit_id, st.units)
+				var is_watched := gaze_cnt >= 1 or st.flare_pinned_turns > 0
 				var will_lose_focus := risk_targets.has(u.unit_id)
 				if is_watched:
 					watched_sight_ids.append(u.unit_id)
@@ -688,6 +941,10 @@ func _refresh_stage_visuals(preview: Dictionary) -> void:
 				if shader_mat != null:
 					shader_mat.set_shader_parameter("focus_amount", 1.0 if is_watched else 0.0)
 					shader_mat.set_shader_parameter("preview_blur", 1.0 if will_lose_focus else 0.0)
+			elif u.archetype == CombatUnit.ARCHETYPE_TRUST_PREDATOR:
+				var samples := st.get_mimic_voice_samples(st.protagonist_id)
+				status_lbl.text = "HP:%d SMP:%d" % [u.hp, samples]
+				status_lbl.modulate = Color(0.84, 0.62, 0.94)
 			else:
 				var b_ai := engine.get_bell_ear_ai(u.unit_id)
 				var b_state := b_ai.state if b_ai != null else "LISTENING"
@@ -700,9 +957,9 @@ func _refresh_stage_visuals(preview: Dictionary) -> void:
 			status_lbl.text = "HP:%d" % u.hp
 			status_lbl.modulate = Color(0.96, 0.88, 0.62) if u.is_protagonist else Color(0.76, 0.88, 0.66)
 			if sprite != null:
-				if uid == "PROTAGONIST":
+				if u.is_protagonist:
 					sprite.modulate = Color(0.96, 0.92, 0.86)
-				elif uid == "COMPANION_A":
+				elif st.party_order.find(uid) == 1:
 					sprite.modulate = Color(0.84, 0.90, 0.82)
 				else:
 					sprite.modulate = Color(0.86, 0.84, 0.94)
@@ -737,7 +994,7 @@ func _refresh_stage_visuals(preview: Dictionary) -> void:
 		eye_offsets[String(uid)] = e_off if st.get_unit(String(uid)).team == CombatUnit.TEAM_PARTY else Vector2(0.0, -4.0)
 
 	canal_backdrop.update_stage(
-		ARENA_POSITIONS,
+		active_arena_positions,
 		lantern_offsets,
 		links,
 		preview,
@@ -745,7 +1002,7 @@ func _refresh_stage_visuals(preview: Dictionary) -> void:
 		st.lantern_lit
 	)
 	gaze_overlay.update_overlay(
-		ARENA_POSITIONS,
+		active_arena_positions,
 		eye_offsets,
 		links,
 		unwatched_ids,
@@ -791,11 +1048,12 @@ func _resolve_party_head_pose(
 ) -> String:
 	if uid == hover_ally and hover_breaks_gaze:
 		return "glance_protag"
-	if gaze_target == "PROTAGONIST" or gaze_target == "LANE_REAR":
+	var protag_id := engine.state.protagonist_id if engine != null else "PROTAGONIST"
+	if gaze_target == protag_id or gaze_target == "LANE_REAR":
 		return "glance_protag"
-	if not ARENA_POSITIONS.has(uid) or not ARENA_POSITIONS.has(gaze_target):
+	if not active_arena_positions.has(uid) or not active_arena_positions.has(gaze_target):
 		return "watch_center"
-	var dx := (ARENA_POSITIONS[gaze_target] as Vector2).x - (ARENA_POSITIONS[uid] as Vector2).x
+	var dx := (active_arena_positions[gaze_target] as Vector2).x - (active_arena_positions[uid] as Vector2).x
 	if dx < -28.0:
 		return "watch_left"
 	if dx > 28.0:
@@ -827,7 +1085,16 @@ func _on_arena_token_pressed(token_id: String) -> void:
 
 
 func _on_cycle_selected_ally() -> void:
-	selected_ally_id = "COMPANION_B" if selected_ally_id == "COMPANION_A" else "COMPANION_A"
+	if engine == null:
+		return
+	var comps := engine.state.get_living_companions()
+	if comps.is_empty():
+		return
+	var ids: Array[String] = []
+	for c in comps:
+		ids.append(c.unit_id)
+	var idx := ids.find(selected_ally_id)
+	selected_ally_id = ids[(idx + 1) % ids.size()]
 	_refresh_all()
 
 
@@ -918,6 +1185,21 @@ func _on_risk_check_resolved(result: Dictionary) -> void:
 	var out := String(result.get("outcome", ""))
 	var total := int(result.get("total", 0))
 	var dc := int(result.get("target_dc", 0))
+
+	if cid.begins_with("NAMING_DISRUPTION_") and not _pending_naming_avatar_id.is_empty():
+		var av_id := _pending_naming_avatar_id
+		_pending_naming_avatar_id = ""
+		var av_unit := engine.state.get_unit(av_id)
+		var av_ai := engine.get_avatar_ai(av_id)
+		if av_unit != null and av_ai != null:
+			var dis := av_ai.apply_mortal_name_disruption(av_unit, engine.state, result, engine.event_logger)
+			var m_name := String(av_unit.profile_data.get("mortal_true_name", av_id))
+			if bool(dis.get("succeeded", false)):
+				last_turn_summary = "NAMED '%s'! %s" % [m_name, String(dis.get("disruption_type", "DISRUPTED"))]
+			else:
+				last_turn_summary = "NAMING '%s' FAILED (%d vs DC %d)" % [m_name, total, dc]
+			_refresh_all()
+			return
 
 	if cid.begins_with("UNSCRIPTED_BLUFF") and bool(result.get("succeeded", false)):
 		engine.state.set_invert_bluff(selected_ally_id)
@@ -1012,7 +1294,21 @@ func _short_label(uid: String) -> String:
 			return "SLIP_2"
 		"LISTENER_01":
 			return "BELL_1"
+		"THE_PARHELION":
+			return "DRY-LID"
+		"THE_CAST_TONGUE":
+			return "COPPER"
+		"THE_RED_INDENTURE":
+			return "WAX-TEETH"
+		"THE_OVERGRAFT":
+			return "4-ELBOWS"
 		_:
+			if engine != null:
+				var u := engine.state.get_unit(uid)
+				if u != null:
+					var st_name := u.get_street_name()
+					if not st_name.is_empty() and st_name != uid:
+						return st_name.split(" ")[0].to_upper().left(9)
 			return uid.left(9)
 
 

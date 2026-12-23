@@ -161,6 +161,22 @@ func get_shout_burn_bonus() -> int:
 	return 0
 
 
+func get_display_name() -> String:
+	if profile_data.has("display_name"):
+		return String(profile_data["display_name"])
+	if profile_data.has("liturgy_title"):
+		return String(profile_data["liturgy_title"])
+	if profile_data.has("street_name"):
+		return String(profile_data["street_name"])
+	return unit_id
+
+
+func get_street_name() -> String:
+	if profile_data.has("street_name"):
+		return String(profile_data["street_name"])
+	return get_display_name()
+
+
 func take_damage(amount: int) -> Dictionary:
 	if not is_alive:
 		return {"applied": 0, "hp": 0, "defeated": false, "staggered_now": false}
@@ -168,7 +184,12 @@ func take_damage(amount: int) -> Dictionary:
 	var effective := amount
 	if guarding:
 		effective = maxi(1, int(floor(float(effective) * 0.5)))
-	if team == TEAM_ENEMY and archetype == ARCHETYPE_SIGHT_SENSITIVE and not is_solid:
+	var blocked_unwatched := (
+		team == TEAM_ENEMY
+		and (archetype == ARCHETYPE_SIGHT_SENSITIVE or archetype == ARCHETYPE_AVATAR)
+		and not is_solid
+	)
+	if blocked_unwatched:
 		# Unwatched Sight-Sensitive enemies slip sideways out of solid physics.
 		effective = 0
 
@@ -189,5 +210,5 @@ func take_damage(amount: int) -> Dictionary:
 		"hp": hp,
 		"defeated": defeated,
 		"staggered_now": staggered_now,
-		"blocked_unwatched": (team == TEAM_ENEMY and archetype == ARCHETYPE_SIGHT_SENSITIVE and not is_solid),
+		"blocked_unwatched": blocked_unwatched,
 	}
