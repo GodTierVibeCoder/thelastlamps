@@ -87,6 +87,9 @@ static func create_party_member(
 	var rb: Variant = profile.get("rule_break", {})
 	if typeof(rb) == TYPE_DICTIONARY and rb.has("id"):
 		u.traits.append(String(rb["id"]))
+	var liab: Variant = profile.get("liability", {})
+	if typeof(liab) == TYPE_DICTIONARY and liab.has("id"):
+		u.traits.append(String(liab["id"]))
 
 	return u
 

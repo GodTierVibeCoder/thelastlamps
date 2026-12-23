@@ -87,6 +87,26 @@ func get_district_wager(wager_id: String) -> Dictionary:
 	return store.get_district_wager(wager_id)
 
 
+func get_exploration_cues() -> Dictionary:
+	ensure_loaded()
+	return store.get_exploration_cues()
+
+
+func get_audio_cue(cue_id: String) -> Dictionary:
+	ensure_loaded()
+	return store.get_audio_cue(cue_id)
+
+
+func get_visual_cue(cue_id: String) -> Dictionary:
+	ensure_loaded()
+	return store.get_visual_cue(cue_id)
+
+
+func get_forgery_anomaly_text(anomaly_code: String) -> String:
+	ensure_loaded()
+	return store.get_forgery_anomaly_text(anomaly_code)
+
+
 func validate_cross_references() -> Array[String]:
 	ensure_loaded()
 	return store.validate_cross_references()

@@ -64,9 +64,11 @@ var top_deck_label: Label
 var ally_selector_btn: Button
 var protag_action_btn: Button
 var silence_btn: Button
+var gamble_btn: Button
 var reset_btn: Button
 var bluff_key_btn: Button
 var bluff_shout_btn: Button
+var roll_tray_overlay: RollTrayOverlay
 var log_line_label: Label
 var hover_status_label: Label
 var companion_tells_label: Label
@@ -311,6 +313,10 @@ func _build_ui_layout() -> void:
 	_build_bottom_bar()
 	_build_parchment_ledger_panel()
 
+	roll_tray_overlay = RollTrayOverlay.new()
+	roll_tray_overlay.check_resolved.connect(_on_risk_check_resolved)
+	add_child(roll_tray_overlay)
+
 
 func _build_stage_panel() -> void:
 	stage_panel = Panel.new()
@@ -527,20 +533,24 @@ func _build_bottom_bar() -> void:
 	bottom_bar.add_theme_stylebox_override("panel", _flat_box(Color(0.08, 0.08, 0.10, 1.0), Color(0.28, 0.25, 0.20, 1.0)))
 	add_child(bottom_bar)
 
-	protag_action_btn = _make_button("PROTAG: HOLD", Vector2(4.0, 3.0), Vector2(70.0, 13.0), _dark_theme)
+	protag_action_btn = _make_button("PROTAG: HOLD", Vector2(4.0, 3.0), Vector2(68.0, 13.0), _dark_theme)
 	protag_action_btn.pressed.connect(_on_toggle_protag_action)
 	bottom_bar.add_child(protag_action_btn)
 
-	silence_btn = _make_button("SILENCE", Vector2(77.0, 3.0), Vector2(52.0, 13.0), _dark_theme)
+	silence_btn = _make_button("SILENCE", Vector2(74.0, 3.0), Vector2(44.0, 13.0), _dark_theme)
 	silence_btn.pressed.connect(_on_total_silence_pressed)
 	bottom_bar.add_child(silence_btn)
 
-	reset_btn = _make_button("RESET", Vector2(132.0, 3.0), Vector2(36.0, 13.0), _dark_theme)
+	gamble_btn = _make_button("d20 RISK", Vector2(120.0, 3.0), Vector2(48.0, 13.0), _dark_theme)
+	gamble_btn.pressed.connect(_on_gamble_risk_pressed)
+	bottom_bar.add_child(gamble_btn)
+
+	reset_btn = _make_button("RST", Vector2(170.0, 3.0), Vector2(28.0, 13.0), _dark_theme)
 	reset_btn.pressed.connect(func() -> void: setup_vertical_slice_encounter({"demo_fog_tool_for_comp_b": true}))
 	bottom_bar.add_child(reset_btn)
 
 	# Diegetic companion tells (no numeric Sanity/Nerve/Doubt bars!)
-	companion_tells_label = _make_label("", Vector2(172.0, 4.0), Vector2(104.0, 12.0), Color(0.84, 0.78, 0.66), _dark_theme)
+	companion_tells_label = _make_label("", Vector2(200.0, 4.0), Vector2(76.0, 12.0), Color(0.84, 0.78, 0.66), _dark_theme)
 	companion_tells_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	companion_tells_label.clip_text = true
 	bottom_bar.add_child(companion_tells_label)
@@ -858,6 +868,75 @@ func _on_total_silence_pressed() -> void:
 	execute_command_turn(CommandChannel.make_total_silence())
 
 
+func _on_gamble_risk_pressed() -> void:
+	open_combat_risk_check()
+
+
+func open_combat_risk_check(custom_request: Dictionary = {}) -> void:
+	if engine == null or roll_tray_overlay == null:
+		return
+	var req: Dictionary = custom_request.duplicate(true)
+	if req.is_empty():
+		var pushes: Array[Dictionary] = [
+			D20Resolver.make_push_option("STRIKE_MATCH", 3, "ROOM_EXPOSURE", 1, false),
+			D20Resolver.make_push_option("ALLY_SPOT", 2, "DROP_REAR_GAZE", 1, false),
+		]
+		req = engine.build_risk_check_request(
+			"UNSCRIPTED_BLUFF_%s" % selected_ally_id,
+			engine.state.protagonist_id,
+			D20Resolver.TRIGGER_COMBAT_IMPROVISATION,
+			14,
+			["FOCUS", "COOP"] as Array[String],
+			{},
+			pushes,
+			"ROOM_EXPOSURE",
+			1
+		)
+		req["title"] = "UNSCRIPTED BLUFF (%s)" % _short_label(selected_ally_id)
+		# Include selected companion's psychological modifiers transparently (e.g., TUNNEL_VISION +4, HIGH_DOUBT -3).
+		var ally_mods := engine.state.psychology.collect_risk_check_modifiers(selected_ally_id, ["FOCUS", "COOP"] as Array[String])
+		var existing_mods: Array = req.get("modifiers", [])
+		var seen: Dictionary = {}
+		for em in existing_mods:
+			if typeof(em) == TYPE_DICTIONARY:
+				seen[String(em.get("source", ""))] = true
+		for am in ally_mods:
+			var src := String(am.get("source", ""))
+			if not seen.has(src):
+				existing_mods.append(am)
+				seen[src] = true
+		req["modifiers"] = existing_mods
+
+	roll_tray_overlay.open_check(req, engine.d20_resolver, engine.event_logger)
+
+
+func _on_risk_check_resolved(result: Dictionary) -> void:
+	if engine == null:
+		return
+	var applied := engine.apply_risk_check_result(result)
+	var cid := String(result.get("check_id", ""))
+	var out := String(result.get("outcome", ""))
+	var total := int(result.get("total", 0))
+	var dc := int(result.get("target_dc", 0))
+
+	if cid.begins_with("UNSCRIPTED_BLUFF") and bool(result.get("succeeded", false)):
+		engine.state.set_invert_bluff(selected_ally_id)
+
+	var cost_notes: PackedStringArray = []
+	if int(applied.get("room_exposure_added", 0)) > 0:
+		cost_notes.append("+%d EXP" % int(applied["room_exposure_added"]))
+	var dropped: Array = applied.get("dropped_gaze_units", [])
+	if not dropped.is_empty():
+		cost_notes.append("REAR DROPPED")
+	var spiked: Array = applied.get("doubt_spiked_units", [])
+	if not spiked.is_empty():
+		cost_notes.append("DOUBT SPIKED")
+
+	var suffix := "" if cost_notes.is_empty() else " | %s" % ", ".join(cost_notes)
+	last_turn_summary = "d20 %s (%d vs DC %d)%s" % [out, total, dc, suffix]
+	_refresh_all()
+
+
 func _build_slot_command(channel: String, slot_id: String) -> Dictionary:
 	if channel == CommandChannel.HAND_SIGNAL:
 		var width := engine.state.codebook.get_sign_width(slot_id)
@@ -870,15 +949,39 @@ func _build_diegetic_companion_tells() -> String:
 	for comp in engine.state.get_living_companions():
 		var tags: PackedStringArray = []
 		if engine.state.has_invert_bluff(comp.unit_id):
-			tags.append("BLUFF")
-		for ns in comp.active_nerve_states:
-			tags.append(ns.left(6))
-		for ds in comp.active_doubt_states:
-			tags.append(ds.left(6))
+			tags.append("BLF")
+		var psych := engine.state.psychology.get_profile(comp.unit_id)
+		if psych != null:
+			for t in psych.get_diegetic_tells():
+				if t != "STEADY":
+					tags.append(_short_tell(t))
+		else:
+			for ns in comp.active_nerve_states:
+				tags.append(ns.left(5))
+			for ds in comp.active_doubt_states:
+				tags.append(ds.left(5))
 		if tags.is_empty():
 			tags.append("OK")
 		tells.append("%s:%s" % [_short_pin(comp.unit_id), "/".join(tags)])
 	return " ".join(tells)
+
+
+func _short_tell(tell_code: String) -> String:
+	match tell_code:
+		"RIGID_STARE":
+			return "RIGID"
+		"SHIFTY_EYES":
+			return "JUMPY"
+		"MUTTERING":
+			return "MUTTR"
+		"CHECKS_FACE":
+			return "VERIF"
+		"ARMS_CROSSED":
+			return "REFUS"
+		"BOUND_OATH":
+			return "OATH"
+		_:
+			return tell_code.left(5)
 
 
 func _format_turn_summary(res: Dictionary) -> String:

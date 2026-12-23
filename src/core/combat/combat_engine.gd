@@ -149,6 +149,9 @@ func resolve_turn(turn_input: Dictionary = {}) -> Dictionary:
 	var completed_turn := state.turn
 	event_logger.set_context(state.district_id, state.room_id, completed_turn)
 
+	state.psychology.sync_from_unit_states(state.units)
+	state.psychology.sync_all_to_units(state.units)
+
 	for uid in state.party_order:
 		var u := state.get_unit(uid)
 		if u != null:
@@ -159,16 +162,34 @@ func resolve_turn(turn_input: Dictionary = {}) -> Dictionary:
 		b_ai.reset_turn_reactions()
 
 	var execution_order: Array[Dictionary] = []
+	var promise_violations: Array[Dictionary] = []
+
+	var stealth_hazards: Array = turn_input.get("stealth_hazards", [])
+	var detected_hazards := state.psychology.detect_stealth_hazards_via_jumpy_eyes(
+		state.units,
+		state.party_order,
+		stealth_hazards
+	)
 
 	# STAGE 1: Pre-Turn Gaze Setup
 	current_phase = PHASE_PRE_TURN_GAZE
 	var gaze_assignments: Dictionary = turn_input.get("gaze_assignments", {})
 	var gaze_results := _stage_pre_turn_gaze(gaze_assignments)
 
+	var jumpy_snaps: Array[Dictionary] = []
+	if bool(turn_input.get("off_flank_sound", false)):
+		jumpy_snaps = state.psychology.resolve_jumpy_eyes_off_flank_snap(
+			state.units,
+			state.party_order,
+			state.gaze_graph,
+			event_logger
+		)
+		_sync_slip_gaze_states()
+
 	# STAGE 2: Command Channel Selection
 	current_phase = PHASE_COMMAND_CHANNEL
 	var commands: Array = turn_input.get("commands", [])
-	var command_stage := _stage_command_channels(commands)
+	var command_stage := _stage_command_channels(commands, promise_violations)
 
 	# STAGE 3: Enemy Interrupt Check (fires BEFORE commanded ally actions)
 	current_phase = PHASE_ENEMY_INTERRUPT
@@ -184,23 +205,29 @@ func resolve_turn(turn_input: Dictionary = {}) -> Dictionary:
 		command_stage["delayed_actions"],
 		command_stage["commanded_allies"],
 		mimic_choices,
-		execution_order
+		execution_order,
+		promise_violations
 	)
 
 	# STAGE 5: End-of-Round Unwatched Check
 	current_phase = PHASE_END_OF_ROUND_UNWATCHED
 	var unwatched_results := _stage_end_of_round_unwatched(execution_order)
 
+	state.psychology.sync_all_to_units(state.units)
 	state.turn += 1
 	current_phase = PHASE_IDLE
 
 	return {
 		"turn": completed_turn,
 		"gaze_results": gaze_results,
+		"detected_hazards": detected_hazards,
+		"jumpy_snaps": jumpy_snaps,
+		"promise_violations": promise_violations,
 		"command_outcomes": command_stage["command_outcomes"],
 		"interrupts": interrupt_stage["interrupts"],
 		"baited_reactions": interrupt_stage["baited_reactions"],
 		"actions": action_stage,
+		"broken_noise": action_stage.get("broken_noise", {}),
 		"unwatched_triggers": unwatched_results,
 		"execution_order": execution_order,
 		"state_snapshot": state.to_schema_dict(),
@@ -244,6 +271,11 @@ func _stage_pre_turn_gaze(gaze_assignments: Dictionary) -> Array[Dictionary]:
 			if bool(res.get("ok", false)):
 				event_logger.record(EventLogger.EVT_GAZE_CHANGED, watcher_id, res)
 
+	_sync_slip_gaze_states()
+	return results
+
+
+func _sync_slip_gaze_states() -> void:
 	# Sync Slip watched/solid state before actions resolve.
 	for eid in slip_ais.keys():
 		var slip_unit := state.get_unit(String(eid))
@@ -252,10 +284,8 @@ func _stage_pre_turn_gaze(gaze_assignments: Dictionary) -> Array[Dictionary]:
 			var count := state.gaze_graph.get_gaze_count(String(eid), state.units)
 			slip_ai.evaluate_gaze(slip_unit, count)
 
-	return results
 
-
-func _stage_command_channels(commands: Array) -> Dictionary:
+func _stage_command_channels(commands: Array, promise_violations: Array[Dictionary]) -> Dictionary:
 	var command_outcomes: Array[Dictionary] = []
 	var queued_actions: Array[Dictionary] = []
 	var delayed_actions: Array[Dictionary] = []
@@ -266,6 +296,22 @@ func _stage_command_channels(commands: Array) -> Dictionary:
 			continue
 		var cmd: Dictionary = cmd_variant
 		var channel := String(cmd.get("channel", CommandChannel.TOTAL_SILENCE))
+		var target_ally_id := String(cmd.get("target_ally_id", ""))
+		var slot_id := String(cmd.get("slot_id", ""))
+
+		var viols := state.psychology.check_all_promises(
+			{
+				"channel": channel,
+				"target_ally_id": target_ally_id,
+				"slot_id": slot_id,
+				"had_prior_sign": state.has_prior_sign(target_ally_id),
+				"lantern_extinguished": false,
+			},
+			state.units,
+			event_logger
+		)
+		for v in viols:
+			promise_violations.append(v)
 
 		match channel:
 			CommandChannel.TOTAL_SILENCE:
@@ -282,6 +328,8 @@ func _stage_command_channels(commands: Array) -> Dictionary:
 
 			CommandChannel.HAND_SIGNAL:
 				var outcome := _handle_hand_signal_command(cmd, queued_actions, delayed_actions, commanded_allies)
+				if bool(outcome.get("ally_obeyed", false)):
+					state.record_prior_sign(target_ally_id)
 				command_outcomes.append(outcome)
 
 			CommandChannel.TACTICAL_BLUFF:
@@ -570,27 +618,57 @@ func _handle_tactical_bluff_command(
 	var allow_unscripted_d20 := bool(cmd.get("allow_unscripted_d20", false))
 	var ally := state.get_unit(ally_id)
 
+	if ally != null and ally.has_doubt_state("BLUFF_REFUSAL"):
+		state.consume_invert_bluff(ally_id)
+		for eid in state.enemy_order:
+			var enemy := state.get_unit(eid)
+			if enemy == null or not enemy.is_alive:
+				continue
+			if stub_walker_ais.has(eid):
+				var m_ai: StubWalkerAI = stub_walker_ais[eid]
+				m_ai.on_voice_sample(enemy, state.protagonist_id, "COMBAT_SHOUT", state, event_logger)
+		return {
+			"channel": CommandChannel.TACTICAL_BLUFF,
+			"target_ally_id": ally_id,
+			"fake_slot_id": fake_slot_id,
+			"enemies_heard": true,
+			"broke_gaze": false,
+			"bluff_succeeded": false,
+			"ally_obeyed": false,
+			"missed_reason": "BLUFF_REFUSAL",
+			"unscripted_d20": {},
+		}
+
 	var is_scripted := state.consume_invert_bluff(ally_id)
 	var unscripted_result: Dictionary = {}
 	var bluff_succeeded := is_scripted
 
 	if not is_scripted and allow_unscripted_d20:
-		var req: Dictionary = cmd.get("d20_request", {}).duplicate(true)
+		var raw_req: Dictionary = cmd.get("d20_request", {})
+		var req: Dictionary = raw_req.duplicate(true)
 		if req.is_empty():
-			req = {
-				"check_id": "UNSCRIPTED_BLUFF_%s" % ally_id,
-				"actor_id": state.protagonist_id,
-				"trigger_category": D20Resolver.TRIGGER_COMBAT_IMPROVISATION,
-				"target_dc": 14,
-				"modifiers": [],
-				"push_options": [],
-			}
+			req = build_risk_check_request(
+				"UNSCRIPTED_BLUFF_%s" % ally_id,
+				state.protagonist_id,
+				D20Resolver.TRIGGER_COMBAT_IMPROVISATION,
+				14,
+				["FOCUS", "COOP"] as Array[String]
+			)
 		else:
 			req["trigger_category"] = D20Resolver.TRIGGER_COMBAT_IMPROVISATION
+			if req.has("check_tags"):
+				var tags: Array[String] = []
+				for tg in req["check_tags"]:
+					tags.append(String(tg))
+				var actor := String(req.get("actor_id", state.protagonist_id))
+				var mods: Array = req.get("modifiers", [])
+				var psych_mods := state.psychology.collect_risk_check_modifiers(actor, tags)
+				_append_unique_modifiers(mods, psych_mods)
+				req["modifiers"] = mods
 		var forced_roll := int(cmd.get("forced_d20_roll", -1))
 		unscripted_result = d20_resolver.resolve(req, forced_roll, event_logger)
 		bluff_succeeded = bool(unscripted_result.get("succeeded", false))
-		_apply_risk_check_costs(unscripted_result)
+		apply_risk_check_result(unscripted_result)
 
 	if not bluff_succeeded:
 		# Unarmed / failed bluff falls back to an ordinary shouted command (vulnerable to Listener interrupt).
@@ -686,6 +764,10 @@ func _stage_enemy_interrupts(
 			var target_ally := state.get_unit(target_ally_id)
 			var fired := b_ai.consume_pending_interrupt(enemy, target_ally, event_logger)
 			if not fired.is_empty():
+				if target_ally != null:
+					state.psychology.on_listener_interrupt(target_ally, event_logger)
+					if int(fired.get("damage", 0)) > 0:
+						state.psychology.on_unit_damaged(target_ally, event_logger)
 				interrupts.append(fired)
 				execution_order.append({
 					"stage": PHASE_ENEMY_INTERRUPT,
@@ -725,7 +807,8 @@ func _stage_action_resolution(
 	delayed_actions: Array[Dictionary],
 	commanded_allies: Dictionary,
 	mimic_choices: Dictionary,
-	execution_order: Array[Dictionary]
+	execution_order: Array[Dictionary],
+	promise_violations: Array[Dictionary]
 ) -> Dictionary:
 	var protagonist_res: Dictionary = {}
 	var ally_results: Array[Dictionary] = []
@@ -737,12 +820,21 @@ func _stage_action_resolution(
 	if not protag_action.is_empty():
 		var protag := state.get_unit(state.protagonist_id)
 		if protag != null and protag.is_alive:
+			var was_lantern_lit := state.lantern_lit
 			protagonist_res = _execute_unit_slot_action(
 				protag,
 				String(protag_action.get("action", "HOLD")),
 				String(protag_action.get("target_id", "")),
 				"PROTAGONIST_DIRECT"
 			)
+			if was_lantern_lit and not state.lantern_lit:
+				var lamp_viols := state.psychology.check_all_promises(
+					{"lantern_extinguished": true},
+					state.units,
+					event_logger
+				)
+				for lv in lamp_viols:
+					promise_violations.append(lv)
 			execution_order.append({
 				"stage": PHASE_ACTION_RESOLUTION,
 				"actor_id": protag.unit_id,
@@ -831,6 +923,7 @@ func _stage_action_resolution(
 			slip_ai.evaluate_gaze(enemy, gaze_count)
 			if gaze_count > slip_ai.unwatched_threshold:
 				var e_res := slip_ai.select_watched_action(enemy, living_party)
+				_notify_damaged_party_unit(String(e_res.get("target_id", "")), int(e_res.get("damage", 0)))
 				enemy_results.append(e_res)
 				execution_order.append({
 					"stage": PHASE_ACTION_RESOLUTION,
@@ -843,6 +936,7 @@ func _stage_action_resolution(
 				continue
 			var b_ai: BellEarAI = bell_ear_ais[eid]
 			var b_res := b_ai.select_standard_action(enemy, living_party)
+			_notify_damaged_party_unit(String(b_res.get("target_id", "")), int(b_res.get("damage", 0)))
 			enemy_results.append(b_res)
 			execution_order.append({
 				"stage": PHASE_ACTION_RESOLUTION,
@@ -868,6 +962,8 @@ func _stage_action_resolution(
 						state,
 						event_logger
 					)
+					if bool(fake_res.get("fooled", false)):
+						state.psychology.on_fooled_by_mimic(target_ally, event_logger)
 					enemy_results.append(fake_res)
 					execution_order.append({
 						"stage": PHASE_ACTION_RESOLUTION,
@@ -879,6 +975,7 @@ func _stage_action_resolution(
 					})
 					continue
 			var m_res := m_ai.select_standard_action(enemy, living_party)
+			_notify_damaged_party_unit(String(m_res.get("target_id", "")), int(m_res.get("damage", 0)))
 			enemy_results.append(m_res)
 			execution_order.append({
 				"stage": PHASE_ACTION_RESOLUTION,
@@ -886,6 +983,14 @@ func _stage_action_resolution(
 				"action": String(m_res["action"]),
 				"target_id": String(m_res.get("target_id", "")),
 			})
+
+	# 4b. BROKEN_NOISE passive muttering (feeds Listeners/Mimics, exposes stagger thresholds & tells)
+	var broken_noise := state.psychology.resolve_broken_noise_emissions(
+		state,
+		stub_walker_ais,
+		event_logger,
+		bell_ear_ais
+	)
 
 	# 5. Delayed Foggy Hand Sign Actions resolve at end of round (Delay Tick)
 	for da in delayed_actions:
@@ -922,6 +1027,7 @@ func _stage_action_resolution(
 		"silent_ai": silent_ai_results,
 		"enemies": enemy_results,
 		"delayed": delayed_results,
+		"broken_noise": broken_noise,
 	}
 
 
@@ -944,6 +1050,10 @@ func _stage_end_of_round_unwatched(execution_order: Array[Dictionary]) -> Array[
 				"action": String(res.get("disruption", "")),
 				"state": String(res.get("state", SlipAI.STATE_UNWATCHED)),
 			})
+			var party_ids: Array[String] = []
+			for u in state.get_living_party():
+				party_ids.append(u.unit_id)
+			state.psychology.on_acute_threat(party_ids, 15, true, event_logger)
 		else:
 			slip_ai.evaluate_gaze(enemy, gaze_count)
 	return triggered
@@ -1000,6 +1110,12 @@ func _execute_unit_slot_action(
 			if resolved_target_id.is_empty():
 				resolved_target_id = actor.unit_id
 			extra["lantern_lit"] = true
+		"SNUFF_LANTERN":
+			action_name = "SNUFF_LANTERN"
+			state.lantern_lit = false
+			if resolved_target_id.is_empty():
+				resolved_target_id = actor.unit_id
+			extra["lantern_lit"] = false
 		_:
 			actor.guarding = true
 			action_name = slot_id
@@ -1044,14 +1160,107 @@ func _compute_shout_buffer(channel: String, ally: CombatUnit) -> int:
 	return maxi(deck_buf, unit_buf)
 
 
-func _apply_risk_check_costs(result: Dictionary) -> void:
+func _notify_damaged_party_unit(target_id: String, damage: int) -> void:
+	if damage <= 0 or target_id.is_empty():
+		return
+	var u := state.get_unit(target_id)
+	if u != null and u.team == CombatUnit.TEAM_PARTY:
+		state.psychology.on_unit_damaged(u, event_logger)
+
+
+func build_risk_check_request(
+	check_id: String,
+	actor_id: String,
+	trigger_category: String,
+	target_dc: int,
+	check_tags: Array[String] = [],
+	extra_context: Dictionary = {},
+	push_options: Array[Dictionary] = [],
+	costly_cost_type: String = "ROOM_EXPOSURE",
+	costly_cost_value: int = 1
+) -> Dictionary:
+	state.psychology.sync_from_unit_states(state.units)
+	var ctx: Dictionary = extra_context.duplicate(true)
+	if not ctx.has("pitch_darkness") and not state.lantern_lit:
+		ctx["pitch_darkness"] = true
+	if not ctx.has("high_room_noise") and state.room_exposure >= 3:
+		ctx["high_room_noise"] = true
+
+	var mods: Array[Dictionary] = D20Resolver.build_standard_modifiers(ctx)
+	var psych_mods := state.psychology.collect_risk_check_modifiers(actor_id, check_tags)
+	_append_unique_modifiers(mods, psych_mods)
+
+	var cloned_pushes: Array[Dictionary] = []
+	for p in push_options:
+		var p_copy: Dictionary = p.duplicate(true)
+		cloned_pushes.append(p_copy)
+
+	return {
+		"check_id": check_id,
+		"actor_id": actor_id,
+		"trigger_category": trigger_category,
+		"target_dc": target_dc,
+		"check_tags": check_tags.duplicate(),
+		"modifiers": mods,
+		"push_options": cloned_pushes,
+		"costly_cost_type": costly_cost_type,
+		"costly_cost_value": costly_cost_value,
+	}
+
+
+func apply_risk_check_result(result: Dictionary) -> Dictionary:
+	return _apply_risk_check_costs(result)
+
+
+func _apply_risk_check_costs(result: Dictionary) -> Dictionary:
+	var exposure_added := 0
+	var dropped_gaze_units: Array[String] = []
+	var doubt_spiked_units: Array[String] = []
+
 	for cost in result.get("applied_costs", []):
+		if typeof(cost) != TYPE_DICTIONARY:
+			continue
 		var ctype := String(cost.get("cost_type", ""))
 		var cval := int(cost.get("cost_value", 1))
 		match ctype:
 			"ROOM_EXPOSURE":
 				state.room_exposure += cval
+				exposure_added += cval
 			"DROP_REAR_GAZE":
 				var comps := state.get_living_companions()
 				if not comps.is_empty():
-					state.gaze_graph.drop_gaze(comps[comps.size() - 1].unit_id)
+					var rear_id := comps[comps.size() - 1].unit_id
+					state.gaze_graph.drop_gaze(rear_id)
+					dropped_gaze_units.append(rear_id)
+			"DOUBT_SPIKE":
+				var target_ids: Array[String] = []
+				if cost.has("target_unit_ids"):
+					for tid in cost["target_unit_ids"]:
+						target_ids.append(String(tid))
+				else:
+					for comp in state.get_living_companions():
+						target_ids.append(comp.unit_id)
+				state.psychology.apply_doubt_spike(target_ids, cval, "COSTLY_RISK_CHECK", event_logger)
+				state.psychology.sync_all_to_units(state.units)
+				for tid in target_ids:
+					if not doubt_spiked_units.has(tid):
+						doubt_spiked_units.append(tid)
+
+	_sync_slip_gaze_states()
+	return {
+		"room_exposure_added": exposure_added,
+		"dropped_gaze_units": dropped_gaze_units,
+		"doubt_spiked_units": doubt_spiked_units,
+	}
+
+
+func _append_unique_modifiers(target: Array, additions: Array[Dictionary]) -> void:
+	var existing_sources: Dictionary = {}
+	for m in target:
+		if typeof(m) == TYPE_DICTIONARY:
+			existing_sources[String(m.get("source", ""))] = true
+	for add_m in additions:
+		var src := String(add_m.get("source", ""))
+		if not existing_sources.has(src):
+			target.append(add_m)
+			existing_sources[src] = true

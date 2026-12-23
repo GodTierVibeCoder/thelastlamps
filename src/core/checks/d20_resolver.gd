@@ -259,12 +259,27 @@ func resolve(
 
 	var costly_penalty: Dictionary = {}
 	if outcome == OUTCOME_COSTLY_SUCCESS:
-		costly_penalty = {
-			"source": "COSTLY_SUCCESS",
-			"cost_type": String(request.get("costly_cost_type", "ROOM_EXPOSURE")),
-			"cost_value": int(request.get("costly_cost_value", 1)),
-		}
-		applied_costs.append(costly_penalty.duplicate(true))
+		var custom_costs: Array = request.get("costly_costs", [])
+		if not custom_costs.is_empty():
+			for cc in custom_costs:
+				if typeof(cc) == TYPE_DICTIONARY:
+					var c_entry: Dictionary = {
+						"source": "COSTLY_SUCCESS",
+						"cost_type": String(cc.get("cost_type", "ROOM_EXPOSURE")),
+						"cost_value": int(cc.get("cost_value", 1)),
+					}
+					if cc.has("target_unit_ids"):
+						c_entry["target_unit_ids"] = cc["target_unit_ids"].duplicate()
+					applied_costs.append(c_entry)
+			if not applied_costs.is_empty():
+				costly_penalty = applied_costs[applied_costs.size() - 1].duplicate(true)
+		else:
+			costly_penalty = {
+				"source": "COSTLY_SUCCESS",
+				"cost_type": String(request.get("costly_cost_type", "ROOM_EXPOSURE")),
+				"cost_value": int(request.get("costly_cost_value", 1)),
+			}
+			applied_costs.append(costly_penalty.duplicate(true))
 
 	var result := {
 		"ok": true,

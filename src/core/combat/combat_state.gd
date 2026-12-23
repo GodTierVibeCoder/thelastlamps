@@ -18,9 +18,11 @@ var floor_knowledge: Dictionary = {
 }
 
 var active_bluff_flags: Dictionary = {} # unit_id -> {"invert_next_shout": bool, "setup_turn": int}
+var prior_sign_allies: Dictionary = {} # ally_id -> bool (tracks whether ally received a Hand Sign in current room)
 
 var gaze_graph: GazeGraph = GazeGraph.new()
 var codebook: CodebookLedger = CodebookLedger.new()
+var psychology: PsychologyEngine = PsychologyEngine.new()
 
 var units: Dictionary = {} # unit_id -> CombatUnit
 var party_order: Array[String] = []
@@ -34,6 +36,7 @@ func add_unit(unit: CombatUnit) -> void:
 			party_order.append(unit.unit_id)
 		if unit.is_protagonist:
 			protagonist_id = unit.unit_id
+		psychology.register_unit(unit)
 	else:
 		if not enemy_order.has(unit.unit_id):
 			enemy_order.append(unit.unit_id)
@@ -121,6 +124,15 @@ func consume_invert_bluff(unit_id: String) -> bool:
 	return true
 
 
+func record_prior_sign(ally_id: String) -> void:
+	if not ally_id.is_empty():
+		prior_sign_allies[ally_id] = true
+
+
+func has_prior_sign(ally_id: String) -> bool:
+	return bool(prior_sign_allies.get(ally_id, false))
+
+
 func to_schema_dict() -> Dictionary:
 	return {
 		"turn": turn,
@@ -128,4 +140,5 @@ func to_schema_dict() -> Dictionary:
 		"floor_knowledge": floor_knowledge.duplicate(true),
 		"gaze_locks": gaze_graph.to_schema_dict(),
 		"active_bluff_flags": active_bluff_flags.duplicate(true),
+		"psychology": psychology.to_schema_dict(),
 	}

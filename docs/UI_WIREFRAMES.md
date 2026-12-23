@@ -74,22 +74,23 @@ Locked visual architecture (**Option A — Fear & Hunger Over-the-Shoulder × Oc
 
 ## 3. Blackout Camp Screen (`480x270`)
 
-Zero-scroll 3-panel layout representing the 3-Shift OpSec procedure:
+Zero-scroll **Pixel-Art Camp Diorama + 3-Panel OpSec Deck** representing the 3-Shift procedure:
+* **Top Camp Diorama (`460x92`):** Live pixel-art view of the party gathered around a shuttered tin lantern inside their current stone canal booth (`camp_party_sheet.{png,json}`). Shifts dynamically between cold blue-black `COLD_CAMP` (shutters closed, zero light leak) and warm flickering amber `SHUTTERED_LIGHT` (volumetric cone + doorway exposure rim). Party sprites visibly pose by role and trust (`watch` at archway, `pair_watch` shoulder-to-shoulder, `sleep_rested` in bedroll, or wide-eyed nervous `light_doze` back against brick).
+* **Bottom 3-Panel OpSec Deck (`134px`):** Watch Roster (`Drag portraits` onto Codebook slots), Physical Parchment Codebook Card (`CYC`/`PEN`/`COIN`/`TEAR CARD`/`DRILL`), and auto-queued Friction Debrief Log.
 
 ```text
 +--------------------------------------------------------------+
 |  BLACKOUT CAMP  |  SHIFTS: [1] [2] [3]  |  POSTURE: [COLD]   |
++--------------------------------------------------------------+
+|  [  PIXEL-ART CAMP DIORAMA — LOCK-KEEPER'S BOOTH          ]  |
+|  [  [SLEEP]  [LIGHT DOZE]  (SHUTTERED LAMP)  [WATCH] |===| ] |
 +---------------------+--------------------+-------------------+
 |   WATCH ROSTER      |   CODEBOOK CARD    |   DEBRIEF LOG     |
-|                     |                    |                   |
-|  [PROTAG] -> WATCH  |  [1] HOLD  (EAR!)  |  > Turn 2 Bluff   |
-|  [COMP_A] -> SLEEP  |  [2] BREAK (OK)    |    left COMP_A    |
-|  [COMP_B] -> PAIR   |  [3] SHIFT (OK)    |    exposed.       |
-|                     |  [4] TOOL  (FOG)   |                   |
-|  *Drag portraits    |  [5] BLUFF (OK)    |  [OWN THE CALL]   |
-|   onto Watch slots  |  [6] PASS  [o][o]  |  [CROSS-EXAMINE]  |
-|   or Codebook slots |                    |  [CUT IT SHORT]   |
-|   for Authorship*   |  [TEAR CARD]       |                   |
+|  [PROTAG] -> WATCH  |  [1] HOLD  (EAR!)  |  > Mimic shout    |
+|  [COMP_A] -> SLEEP  |  [2] BREAK (OK)    |    Subject: COMP  |
+|  [COMP_B] -> SLEEP  |  [3] SHIFT (OK)    |  [OWN THE CALL]   |
+|  [RUN WATCH SHIFT]  |  [4] TOOL  (FOG)   |  [CROSS-EXAMINE]  |
+|  [BREAK CAMP]       |  [TEAR CARD][DRILL]|  [CUT IT SHORT]   |
 +---------------------+--------------------+-------------------+
 ```
 

@@ -98,6 +98,8 @@
         },
         {
           "passphrase_slip_refill": 2,
+          "display_name": "Passphrase Slip Bundle",
+          "description": "Restores 2 unused Passphrase Slips to verify Protagonist voice.",
           "salvage_cost": 2,
           "quantity": 1
         }
@@ -124,6 +126,8 @@
         },
         {
           "mortal_name_dossier": "RANDOM_UNKNOWN_AVATAR",
+          "display_name": "Redacted Mortal Name Dossier",
+          "description": "Reveals an unknown Rival Avatar's Mortal True Name.",
           "salvage_cost": 3,
           "quantity": 2
         }

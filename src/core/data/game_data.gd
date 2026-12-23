@@ -11,6 +11,7 @@ const FILE_DIALECT_DECKS := "dialect_decks.json"
 const FILE_ENEMIES := "enemies.json"
 const FILE_ITEMS := "items_sensory.json"
 const FILE_SHOP_STOCK := "shop_stock.json"
+const FILE_EXPLORATION_CUES := "exploration_cues.json"
 
 var data_dir: String = DEFAULT_DATA_DIR
 var is_loaded: bool = false
@@ -25,6 +26,7 @@ var _base_enemies_by_archetype: Dictionary = {}
 var _rival_avatars: Dictionary = {}
 var _items: Dictionary = {}
 var _shop_config: Dictionary = {}
+var _exploration_cues: Dictionary = {}
 
 
 func load_all(dir_path: String = DEFAULT_DATA_DIR) -> bool:
@@ -37,6 +39,7 @@ func load_all(dir_path: String = DEFAULT_DATA_DIR) -> bool:
 	ok = _load_enemies() and ok
 	ok = _load_items() and ok
 	ok = _load_shop_stock() and ok
+	ok = _load_exploration_cues() and ok
 
 	is_loaded = ok and load_errors.is_empty()
 	return is_loaded
@@ -58,6 +61,7 @@ func _reset() -> void:
 	_rival_avatars.clear()
 	_items.clear()
 	_shop_config.clear()
+	_exploration_cues.clear()
 
 
 func _read_json_file(filename: String) -> Dictionary:
@@ -195,6 +199,17 @@ func _load_shop_stock() -> bool:
 	return true
 
 
+func _load_exploration_cues() -> bool:
+	var full_path := data_dir.path_join(FILE_EXPLORATION_CUES)
+	if not FileAccess.file_exists(full_path):
+		return true
+	var parsed := _read_json_file(FILE_EXPLORATION_CUES)
+	if parsed.is_empty():
+		return false
+	_exploration_cues = parsed.duplicate(true)
+	return true
+
+
 func get_schema_versions() -> Dictionary:
 	return _schema_versions.duplicate(true)
 
@@ -323,6 +338,29 @@ func get_district_wager(wager_id: String) -> Dictionary:
 		if typeof(wager) == TYPE_DICTIONARY and String(wager.get("wager_id", "")) == wager_id:
 			return wager.duplicate(true)
 	return {}
+
+
+func get_exploration_cues() -> Dictionary:
+	return _exploration_cues.duplicate(true)
+
+
+func get_audio_cue(cue_id: String) -> Dictionary:
+	var table: Dictionary = _exploration_cues.get("audio_cues", {})
+	if table.has(cue_id):
+		return table[cue_id].duplicate(true)
+	return {}
+
+
+func get_visual_cue(cue_id: String) -> Dictionary:
+	var table: Dictionary = _exploration_cues.get("visual_cues", {})
+	if table.has(cue_id):
+		return table[cue_id].duplicate(true)
+	return {}
+
+
+func get_forgery_anomaly_text(anomaly_code: String) -> String:
+	var table: Dictionary = _exploration_cues.get("forgery_anomalies", {})
+	return String(table.get(anomaly_code, anomaly_code))
 
 
 func validate_cross_references() -> Array[String]:

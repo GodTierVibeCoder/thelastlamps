@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0.0",
+  "audio_cues": {
+    "CUE_BRONZE_SCRAPING": {
+      "text": "Slow bronze scraping. Rhythmic water drips.",
+      "archetype_hint": "SOUND_SENSITIVE"
+    },
+    "CUE_WET_SHUFFLE": {
+      "text": "Uneven wet footsteps pausing whenever the draft shifts.",
+      "archetype_hint": "SIGHT_SENSITIVE"
+    },
+    "CUE_HOLLOW_ECHO": {
+      "text": "A dry voice clearing its throat twice — exact same cadence.",
+      "archetype_hint": "TRUST_PREDATOR"
+    },
+    "CUE_TUBE_HUM": {
+      "text": "Brass speaking-tubes ticking with warm condensation.",
+      "archetype_hint": "SOUND_SENSITIVE"
+    },
+    "CUE_QUIET_SLUICE": {
+      "text": "Only black canal-water lapping stone. Too quiet near the alcove.",
+      "archetype_hint": "NEUTRAL"
+    },
+    "CUE_CLAPPER_TOLL": {
+      "text": "Distant diving-bell clapper swinging slowly against damp brick.",
+      "archetype_hint": "SOUND_SENSITIVE"
+    }
+  },
+  "visual_cues": {
+    "CUE_BACKWARDS_CHALK": {
+      "text": "Wet flagstones, 1 dead lamp. Chalk arrow drawn BACKWARDS.",
+      "anomaly": true
+    },
+    "CUE_MIRROR_GLINT": {
+      "text": "Cracked surveyor mirror angled down a fog-choked arch.",
+      "anomaly": false
+    },
+    "CUE_OILSKIN_CURTAIN": {
+      "text": "Heavy waxed oilskin curtain pinned over a dry recessed alcove.",
+      "anomaly": false
+    },
+    "CUE_LONG_SHADOW": {
+      "text": "A tall motionless shadow standing flat against the far grate.",
+      "anomaly": false
+    },
+    "CUE_BEAM_DUST": {
+      "text": "Pale yellow beam sweeping across flooded mortar every beat.",
+      "anomaly": false
+    },
+    "CUE_TORN_LEDGER": {
+      "text": "Soggy Probate stub pinned to the lintel; footprints stop mid-puddle.",
+      "anomaly": true
+    }
+  },
+  "forgery_anomalies": {
+    "BACKWARDS_CHALK_STROKE": "Chalk arrow feathered backwards — stroke begins at the point.",
+    "WRONG_HANDED_KNOT": "Twine clove-hitch tied left-over-right, unlike party drill."
+  }
+}
